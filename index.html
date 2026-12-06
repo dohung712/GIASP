@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BangGia Pro v12 VIP · Phân tích giá</title>
+<title>BangGia Pro · Deal & Top 20%</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Nunito:wght@300;400;600;700&family=Poppins:wght@300;400;500;600&family=Lexend:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Outfit:wght@300;400;500;600&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -376,7 +376,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 <!-- ════ TOPBAR ════ -->
 <div class="topbar">
-  <div class="logo">⚡ BangGia Pro <span class="logo-badge">v12 VIP</span></div>
+  <div class="logo">⚡ BangGia Pro <span class="logo-badge">v13 Deals</span></div>
   <div class="gas-badge gas-off" id="gasSyncBadge" style="cursor:pointer" onclick="gasDiagnoseUI()" title="Trạng thái đồng bộ Danh mục/Lịch sử">💾 Offline (lưu trên máy)</div>
   <a class="quick-link" id="quickAppsScript" href="https://script.google.com/macros/s/AKfycbyzQ0hMq4w_Zzv-u41ls_g0HZVeHEG8JtIDa0t6eFMLNUaXAuZ-efurKnmYwFAHKKyP/exec" target="_blank" rel="noopener noreferrer" title="Mở Apps Script Web App" aria-label="Mở Apps Script Web App">⚙️</a>
   <a class="quick-link" id="quickGoogleSheet" href="https://docs.google.com/spreadsheets/d/16v1mkpJz667U3St_HyFip9hOnseS96Q52_TQT8VRR_c/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" title="Mở Google Sheet dữ liệu" aria-label="Mở Google Sheet dữ liệu">📊</a>
@@ -762,6 +762,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 </div><!-- /app -->
 
+<script src="assets/deal-core.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
@@ -1178,7 +1179,7 @@ function parseAuto(data,fmt){
     }
     if(!ma||!name)return;
     if(!p[ma]||(km||'').length>(p[ma].km||'').length)
-      p[ma]={ma,name,gg,gi,km,brand:brandOf(name),noGg};
+      p[ma]={ma,name,gg,gi,km,brand:brandOf(name),noGg,filePrice:fmt==='dt58'?pp(row[20]):null};
   });
   return p;
 }
@@ -5068,6 +5069,7 @@ window.stockApplyStd=function(rows){
     }else if(r._n0!==undefined){r.name=r._n0;r.brand=r._b0;delete r._n0;delete r._b0;}
   }
 };
+window.stockDealReference=ma=>{const e=IDX&&IDX.byMa.get(ma);return e?{model:e.it.md||'',category:e.it.g||'',name:e.it.n,brand:e.it.b}:null;};
 window.stockInStock=ma=>{const x=info(ma);return !!(x&&x.sell>0);};
 
 // Cập nhật lại mọi bảng đang hiển thị sau khi tồn kho / phạm vi / chế độ tên chuẩn thay đổi
@@ -5689,7 +5691,7 @@ async function writeLocal(session,meta){
 function config(){return {tplId,tplName,tplFmt,manual:manualMode,columns:{...mapCols}};}
 function parseData(data,cfg){return cfg.manual?parseManual(data,cfg.columns):parseAuto(data,cfg.tplFmt);}
 function newID(){return Date.now().toString(36)+'_'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');}
-function metadata(s){return {id:s.id,createdAt:s.createdAt,fileName:s.fileName,sheetName:s.sheetName,label:s.label,category:s.config.tplName,groupId:s.config.tplId,count:Object.keys(s.records).length,rowCount:s.data.length};}
+function metadata(s){return {effectiveDate:window.DealCore?DealCore.effectiveDay(s.data):null,id:s.id,createdAt:s.createdAt,fileName:s.fileName,sheetName:s.sheetName,label:s.label,category:s.config.tplName,groupId:s.config.tplId,count:Object.keys(s.records).length,rowCount:s.data.length};}
 function valid(s){
   return s&&s.v===1&&typeof s.id==='string'&&/^[a-z0-9_]{12,32}$/.test(s.id)&&Number.isFinite(s.createdAt)&&typeof s.fileName==='string'&&typeof s.label==='string'&&Array.isArray(s.data)&&s.data.every(Array.isArray)&&s.config&&typeof s.config.tplName==='string'&&typeof s.config.tplFmt==='string'&&typeof s.config.manual==='boolean'&&s.config.columns&&['ma','name','ggoc','ggi','km'].every(k=>Number.isInteger(s.config.columns[k]))&&s.records&&typeof s.records==='object'&&!Array.isArray(s.records)&&Object.entries(s.records).every(([key,r])=>/^\d{13}$/.test(key)&&r&&r.ma===key&&typeof r.name==='string'&&typeof r.km==='string'&&typeof r.brand==='string'&&['gg','gi'].every(k=>r[k]==null||Number.isFinite(r[k])));
 }
@@ -5894,7 +5896,7 @@ $('psDetailClose').onclick=()=>$('psDetail').close();$('psDetailSearch').oninput
 $('psDetailPrev').onclick=()=>{detailPage--;renderDetail();};$('psDetailNext').onclick=()=>{detailPage++;renderDetail();};
 $('psOpenN').onclick=()=>{$('psDetail').close();openSide(detail.id,'N');};$('psOpenM').onclick=()=>{$('psDetail').close();openSide(detail.id,'M');};
 $('psBackup').onclick=()=>download(detail);$('psSaveN').onclick=()=>saveCurrent('N');$('psSaveM').onclick=()=>saveCurrent('M');
-window.PriceSessions={listForAnalysis:()=>[...metas.values()].sort((a,b)=>b.createdAt-a.createdAt).map(m=>({...m})),readForAnalysis:async id=>{const s=await getSession(id);return {meta:metadata(s),records:clone(s.records)};},capture,parseSide,clear(){sideState.N=sideState.M=null;},saveCurrent,syncAll};
+window.PriceSessions={listForAnalysis:()=>[...metas.values()].sort((a,b)=>b.createdAt-a.createdAt).map(m=>({...m})),readForAnalysis:async id=>{const s=await getSession(id);return {meta:metadata(s),records:clone(s.records),data:clone(s.data),config:clone(s.config)};},capture,parseSide,clear(){sideState.N=sideState.M=null;},saveCurrent,syncAll};
 const ready=(async()=>{
   try{for(const m of await readStore('meta'))if(!metas.has(m.id))metas.set(m.id,{...m,syncing:false});}
   catch(e){say('Không đọc được kho phiên trên máy: '+e.message,true);}
@@ -6124,5 +6126,6 @@ $('smExport').onclick=()=>{if(!data){toast('Nạp nguồn dữ liệu trước',
 const visibility=[['guideCard','Hướng dẫn'],['statsRow','Thống kê so sánh'],['sumBar','Tóm tắt biến động'],['chartArea','Biểu đồ so sánh'],['promoStats','Thống kê khuyến mãi'],['promoChart','Biểu đồ khuyến mãi'],['vipMetrics','Chỉ số báo cáo'],['vipChatLaunch','Nút chatbox']];const prefs=read('bgp_v12_visibility',{});const menu=document.createElement('details');menu.id='smartVisibility';menu.className='smart-tools';menu.innerHTML='<summary>👁 Menu ẩn / hiện giao diện</summary><div class="smart-columns">'+visibility.map(([id,l])=>`<label><input type="checkbox" data-section="${id}" ${prefs[id]===false?'':'checked'}>${l}</label>`).join('')+'</div><button class="btn btn-ghost" id="smShowAll">Hiện tất cả</button>';$('tabCompare').before(menu);const apply=()=>visibility.forEach(([id])=>$(id)?.classList.toggle('smart-section-hidden',prefs[id]===false));menu.querySelectorAll('[data-section]').forEach(n=>n.onchange=()=>{prefs[n.dataset.section]=n.checked;save('bgp_v12_visibility',prefs);apply();});$('smShowAll').onclick=()=>{visibility.forEach(([id])=>prefs[id]=true);menu.querySelectorAll('input').forEach(n=>n.checked=true);save('bgp_v12_visibility',prefs);apply();};apply();renderColumns();refresh();
 observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,80);});scan();window.SmartTables={selectRows,compare,matches,exportRows,tableValue,infer};
 })();
-</script></body>
+</script><script src="assets/deal-workspace.js"></script>
+</body>
 </html>
