@@ -61,3 +61,15 @@
   #tabDeals .deal-inputs>label:first-child {grid-column:1/-1}
   #tabDeals .deal-inputs select {min-width:0}
 }
+
+.source-drawer summary {cursor:pointer;padding:12px 16px;font-weight:650}
+.source-drawer small {margin-left:12px;color:var(--t2);font-weight:400}
+.source-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:0 16px 16px}
+.source-tools p {color:var(--t2);margin:6px 0 10px;overflow-wrap:anywhere}
+.deal-quick {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+.deal-quick input.uinp {flex:1;min-width:160px}
+.deal-quick summary,.deal-options>summary {cursor:pointer;font-weight:600;padding:8px}
+.deal-quick details[open] {flex-basis:100%}
+#tabDeals .deal-options>.card {box-shadow:none;border:0}
+#tabDeals .deal-options>.card>.card-head>b {display:none}
+#tabDeals .deal-analysis .card-head>span {overflow-wrap:anywhere}

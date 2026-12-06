@@ -13,7 +13,10 @@ let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='pe
 const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
 tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải file giá</button></div>
-<div class="card"><div class="card-head"><b>Nguồn & cách tính</b><button class="btn btn-ghost btn-sm" id="dealRefresh" style="margin-left:auto">↻ Nạp lại kho phiên</button></div><div class="card-body deal-inputs">
+<details class="card source-drawer"><summary>Nguồn dữ liệu <small id="dealSourceSummary"></small></summary>
+<div class="source-tools"><div><b>Bảng mã model</b><p id="dealMasterNote"></p><button id="dealMasterButton" class="btn btn-ghost">Chọn bảng mã Excel</button><input hidden type="file" accept=".xlsx,.xls" id="dealMasterFile"></div>
+<div><b>Tồn kho theo siêu thị</b><p id="dealInventoryNote"></p><button id="dealStockButton" class="btn btn-ghost">Quản lý tồn kho</button></div></div></details>
+<div class="card"><div class="card-head"><b>So sánh và xếp hạng</b><button class="btn btn-ghost btn-sm" id="dealRefresh" style="margin-left:auto">↻ Nạp lại kho phiên</button></div><div class="card-body deal-inputs">
 <label>Phiên giá<select id="dealSource" class="uinp"></select></label><label>Ngày áp dụng<input type="date" id="dealDay" class="uinp"></label>
 <label>So sánh với<select id="dealBaseline" class="uinp"><option value="listing">Giá niêm yết</option><option value="previous">Giá thực trả hôm trước</option></select></label>
 <label>Xếp hạng theo<select id="dealMetric" class="uinp"><option value="percent">Phần trăm giảm</option><option value="saving">Số tiền giảm</option></select></label>
@@ -39,6 +42,30 @@ const insights = document.createElement('aside');
 insights.className = 'card deal-insights';
 insights.innerHTML = '<h2>Mức giảm theo hãng</h2><p class="deal-muted">Trung bình trên các sản phẩm đang hiển thị có giảm giá.</p><div id="dealBrands"></div>';
 analysis.append(insights);
+// Keep the daily price list within reach, even on a narrow screen.
+const setupCard = $('dealSource').closest('.card');
+const setup = document.createElement('details');
+setup.className = 'card deal-options';
+setup.innerHTML = '<summary>Phiên giá, so sánh và xếp hạng</summary>';
+setupCard.before(setup);
+setup.append(setupCard);
+tab.querySelector('.deal-hero').after(analysis);
+const quick = document.createElement('div');
+quick.className = 'deal-quick';
+const more = document.createElement('details');
+more.className = 'deal-options';
+more.innerHTML = '<summary>Bộ lọc khác</summary>';
+quick.append($('dealSearch'), $('dealTop').closest('label'), more);
+more.append(filters);
+const tableWrap = $('dealTable').closest('.tbl-wrap');
+tableWrap.before(quick);
+const resultBody = tableWrap.parentElement;
+resultBody.append(resultBody.querySelector('.deal-actions'), $('dealScope'), $('dealRules'));
+tableWrap.after(resultBody.querySelector('.deal-more'));
+const activeFile = document.createElement('span');
+activeFile.className = 'deal-muted';
+resultsCard.querySelector('.card-head').lastElementChild.replaceWith(activeFile);
+
 
 function renderBrandSummary(products) {
   const totals = new Map();
@@ -91,7 +118,7 @@ async function load(resetDay=false){
   }
   rows=C.analyze(s.records,prev,{baseline,cash,category:meta.category});
   const catalog=typeof catalogLoad==='function'?catalogLoad():{};
-  for(const r of rows){const ref=window.stockDealReference?.(r.ma);r.model=ref?.model||'';r.category=ref?.category||catalog[r.ma]?.group||meta.category;r.reviewText=r.review.join(' • ');}
+  for(const r of rows){const ref=window.stockDealReference?.(r.ma);const code=DealCatalog.current().products[r.ma];r.model=code?.model||ref?.model||'';r.category=code?.category||ref?.category||catalog[r.ma]?.group||meta.category;r.brand=code?.brand||r.brand;r.reviewText=r.review.join(' • ');}
   window.stockDecorate?.(rows);
   const fill=(id,values,label)=>{const old=$(id).value;$(id).innerHTML=`<option value="">${label}</option>`+[...new Set(values)].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi')).map(v=>`<option>${E(v)}</option>`).join('');$(id).value=old;};
   fill('dealCategory',rows.map(r=>r.category),'Tất cả ngành hàng');fill('dealBrand',rows.map(r=>r.brand),'Tất cả hãng');
@@ -105,6 +132,12 @@ async function load(resetDay=false){
 }
 function config(){return {q:$('dealSearch').value,category:$('dealCategory').value,brand:$('dealBrand').value,stock:$('dealStock').checked,group:$('dealGroup').checked,top:$('dealTop').checked,metric:$('dealMetric').value,sort,dir};}
 function render(){
+ activeFile.textContent = meta ? meta.fileName : 'Chưa chọn phiên giá';
+ const reference = DealCatalog.current();
+ const matched = rows.filter(row => reference.products[row.ma]).length;
+ $('dealMasterNote').textContent = reference.file ? reference.file + ' · lưu trên máy này' : 'Chọn file Code ĐT có cột Mã tham chiếu để gộp màu theo model.';
+ $('dealInventoryNote').textContent = window.stockReportContext?.() || 'Chưa tải tồn kho';
+ $('dealSourceSummary').textContent = reference.file ? matched + '/' + rows.length + ' mã khớp bảng model' : 'Chưa nhập bảng mã model';
  if(window.stockDecorate)window.stockDecorate(rows);
  result=C.select(rows,config());const list=result.rows,discounts=list.filter(r=>r.saving>0);
  renderBrandSummary(discounts);
@@ -156,6 +189,17 @@ async function images(){
   const item=document.createElement('div');item.className='deal-image-item';item.append(cv);const b=document.createElement('button');b.className='btn btn-ac';b.textContent=`Tải ảnh ${i+1}/${parts}`;b.onclick=()=>cv.toBlob(blob=>{if(blob)download(blob,`Deal_Zalo_${m.day}_${i+1}.png`);});item.append(b);$('dealImages').append(item);
  }
 }
+$('dealMasterButton').onclick = () => $('dealMasterFile').click();
+$('dealStockButton').onclick = () => window.switchMainTab('stock');
+$('dealMasterFile').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    await DealCatalog.importFile(file);
+    if ($('dealSource').value) await load(); else render();
+  } catch (error) { toast(error.message, false); }
+  event.target.value = '';
+};
 $('dealUpload').onclick=()=>{window.switchMainTab('compare');$('step2Body').classList.remove('hid');$('step2Body').scrollIntoView({behavior:'smooth'});};
 $('dealSource').onchange=()=>load(true);$('dealRefresh').onclick=()=>{refreshSources();load(true);};
 for(const id of ['dealBaseline','dealCash','dealDay'])$(id).onchange=()=>load();
