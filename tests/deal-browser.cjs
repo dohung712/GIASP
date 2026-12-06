@@ -27,13 +27,13 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   await page.goto(process.env.GIASP_URL||'http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.DealWorkspace&&typeof XLSX!=='undefined');
   const sample=process.env.GIASP_SAMPLE;
-  if(sample)await page.locator('#fM').setInputFiles(sample);
+  if(sample)await page.locator('#dealQuickFile').setInputFiles(sample);
   else {
    const content=await page.evaluate(()=>{
     const data=[[]];for(let i=0;i<11;i++){const r=[];r[0]='OPPO A6x test '+i;r[4]='Ngày áp dụng:07/12/2026';r[6]='013149100'+String(5003+i);r[7]='Tặng PMH 250,000đ hoặc Giảm 200,000đ';r[18]='8,990,000đ';r[20]=8790000-i*10000;data.push(r);}
     const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet(data),'Test');return [...new Uint8Array(XLSX.write(b,{type:'array',bookType:'xlsx'}))];
    });
-   await page.locator('#fM').setInputFiles({name:'test-prices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(content)});
+   await page.locator('#dealQuickFile').setInputFiles({name:'test-prices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(content)});
   }
   await page.waitForFunction(()=>PriceSessions.listForAnalysis().length===1);
   await page.click('#mtBtnDeals');await page.locator('.deal-options').filter({has:page.locator('#dealRefresh')}).evaluate(el=>el.open=true);await page.click('#dealRefresh');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);

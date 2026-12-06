@@ -12,7 +12,7 @@ const tableColumns = [
 let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='percent',dir=-1,page=0,token=0,sessions=[],sourceNote='',exportMeta=null;
 const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
-tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải file giá</button></div>
+tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải giá điện thoại A7</button><input hidden type="file" accept=".xls,.xlsx" id="dealQuickFile"></div>
 <details class="card source-drawer"><summary>Nguồn dữ liệu <small id="dealSourceSummary"></small></summary>
 <div class="source-tools"><div><b>Bảng mã model</b><p id="dealMasterNote"></p><button id="dealMasterButton" class="btn btn-ghost">Chọn bảng mã Excel</button><input hidden type="file" accept=".xlsx,.xls" id="dealMasterFile"></div>
 <div><b>Tồn kho theo siêu thị</b><p id="dealInventoryNote"></p><button id="dealStockButton" class="btn btn-ghost">Quản lý tồn kho</button></div></div></details>
@@ -200,7 +200,36 @@ $('dealMasterFile').onchange = async event => {
   } catch (error) { toast(error.message, false); }
   event.target.value = '';
 };
-$('dealUpload').onclick=()=>{window.switchMainTab('compare');$('step2Body').classList.remove('hid');$('step2Body').scrollIntoView({behavior:'smooth'});};
+$('dealUpload').onclick = () => $('dealQuickFile').click();
+$('dealQuickFile').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  $('dealUpload').disabled = true;
+  try {
+    const book = XLSX.read(await file.arrayBuffer(), {type: 'array'});
+    const sheetName = book.SheetNames[0];
+    const data = XLSX.utils.sheet_to_json(book.Sheets[sheetName], {header: 1, defval: ''});
+    if (!data.some(row => /^\d{12,13}$/.test(String(row[6])) && row[0] && pp(row[20]) > 0))
+      throw Error('Chưa nhận diện được mẫu điện thoại A7. Với mẫu khác, mở So sánh giá và chọn ngành hàng.');
+    const conflicts = C.validateA7(data).conflicts;
+    if (conflicts.length) throw Error('Kiểm tra mã có giá hoặc ưu đãi mâu thuẫn: ' + conflicts.join(', '));
+    const template = document.querySelector('.tcard[data-id="58"]');
+    selTpl(58, 'Điện Thoại', 'dt58', template);
+    $('manualCk').checked = false;
+    toggleManual();
+    rawM = data;
+    const session = await PriceSessions.capture('M', data, file, sheetName);
+    chkReady();
+    refreshSources();
+    $('dealSource').value = session.id;
+    await load(true);
+  } catch (error) {
+    toast(error.message, false);
+  } finally {
+    $('dealUpload').disabled = false;
+    event.target.value = '';
+  }
+};
 $('dealSource').onchange=()=>load(true);$('dealRefresh').onclick=()=>{refreshSources();load(true);};
 for(const id of ['dealBaseline','dealCash','dealDay'])$(id).onchange=()=>load();
 $('dealMetric').onchange=()=>{sort=$('dealMetric').value;dir=-1;page=0;render();};
