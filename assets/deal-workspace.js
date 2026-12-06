@@ -18,14 +18,14 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
 <label>So sánh với<select id="dealBaseline" class="uinp"><option value="listing">Giá niêm yết</option><option value="previous">Giá thực trả hôm trước</option></select></label>
 <label>Xếp hạng theo<select id="dealMetric" class="uinp"><option value="percent">Phần trăm giảm</option><option value="saving">Số tiền giảm</option></select></label>
 <label class="deal-check"><input id="dealCash" type="checkbox" checked> Trừ thêm khoản giảm tiền ở khuyến mãi</label>
-<p class="deal-wide deal-muted">Với mẫu A7: giá file lấy từ U, giá niêm yết lấy từ S. Chỉ trừ một lựa chọn giảm tiền đọc được rõ ràng; PMH, thu cũ, HS–SV, trả góp và ưu đãi có điều kiện không tự cộng vào giá. Giá S trống được giữ là “chưa có”.</p>
+<details class="deal-wide deal-help"><summary>Cách tính giá thực trả</summary><p>Với mẫu A7: giá file lấy từ U, giá niêm yết lấy từ S. Chỉ trừ một lựa chọn giảm tiền đọc được rõ ràng; PMH, thu cũ, HS–SV, trả góp và ưu đãi có điều kiện không tự cộng vào giá. Giá S trống được giữ là “chưa có”.</p></details>
 <div id="dealSourceNote" class="deal-wide deal-notice" role="status">Chọn một phiên đã upload trong kho để bắt đầu.</div>
 </div></div>
 <div class="deal-kpis" id="dealKpis"><div><span>Trong phạm vi lọc</span><b>—</b></div><div><span>Có giảm giá</span><b>—</b></div><div><span>Top 20%</span><b>—</b></div><div><span>Mức giảm cao nhất</span><b>—</b></div></div>
 <div class="card"><div class="card-head"><b>Danh sách triển khai</b><span class="deal-muted" style="margin-left:auto">Bấm tiêu đề cột để sắp xếp</span></div><div class="card-body">
-<div class="deal-filters"><input id="dealSearch" class="uinp" placeholder="Tìm tên sản phẩm, mã SP, model…" aria-label="Tìm sản phẩm"><select id="dealCategory" class="uinp" aria-label="Ngành hàng"><option value="">Tất cả ngành hàng</option></select><select id="dealBrand" class="uinp" aria-label="Hãng"><option value="">Tất cả hãng</option></select><label><input type="checkbox" id="dealStock"> Chỉ còn hàng</label><label><input type="checkbox" id="dealGroup"> Gộp theo mã model</label><label class="deal-top"><input type="checkbox" id="dealTop"> Top 20%</label></div>
+<div class="deal-filters"><input id="dealSearch" class="uinp" placeholder="Tìm tên sản phẩm, mã SP, model…" aria-label="Tìm sản phẩm"><select id="dealCategory" class="uinp" aria-label="Ngành hàng"><option value="">Tất cả ngành hàng</option></select><select id="dealBrand" class="uinp" aria-label="Hãng"><option value="">Tất cả hãng</option></select><label><input type="checkbox" id="dealStock"> Chỉ còn hàng</label><label><input type="checkbox" id="dealGroup"> Gộp theo mã model</label><label class="deal-top"><input type="checkbox" id="dealTop"> Top 20%</label><button class="btn btn-ghost btn-sm" id="dealReset">Xóa bộ lọc</button></div>
 <div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealCsv">↓ Data thiết kế (CSV)</button><button class="btn btn-ghost" id="dealPng">↓ Ảnh PNG gửi Zalo</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
-<p class="deal-muted" id="dealScope">Các bản xuất dùng toàn bộ kết quả sau lọc và sắp xếp, không chỉ trang đang xem.</p><p class="deal-muted" id="dealRules"></p><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
+<p class="deal-muted" id="dealScope">Các bản xuất dùng toàn bộ kết quả sau lọc và sắp xếp, không chỉ trang đang xem.</p><p class="deal-muted" id="dealRules"></p><label class="deal-more"><input type="checkbox" id="dealAllColumns"> Hiện đầy đủ cột và điều kiện khuyến mãi</label><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
 </div></div><dialog id="dealImageDialog"><div class="deal-dialog-head"><b>Ảnh triển khai nội bộ</b><button class="btn btn-ghost" id="dealImageClose">Đóng</button></div><p class="deal-muted">Mỗi ảnh tối đa 6 sản phẩm. Kiểm tra giá và điều kiện trước khi gửi Zalo.</p><div id="dealImages"></div></dialog>`;
 $('tabCatalog').after(tab);
 const filters = tab.querySelector('.deal-filters');
@@ -79,6 +79,7 @@ async function load(resetDay=false){
   if(check.conflicts.length)throw Error('File có mã trùng nhưng giá/khuyến mãi khác nhau: '+check.conflicts.join(', ')+'. Cần sửa file trước khi xếp hạng.');
   if(resetDay||!$('dealDay').value)$('dealDay').value=meta.effectiveDate||C.localDay(meta.createdAt);
   const day=$('dealDay').value,baseline=$('dealBaseline').value,cash=$('dealCash').checked;
+  if (!day) throw Error('Chọn ngày áp dụng để phân tích phiên giá.');
   let prev={};prior=null;
   if(baseline==='previous'){
    const list=await Promise.all(sessions.filter(x=>x.category===meta.category).map(async x=>{
@@ -109,12 +110,15 @@ function render(){
  renderBrandSummary(discounts);
  page=Math.min(page,Math.max(0,Math.ceil(list.length/100)-1));
  $('dealKpis').innerHTML=[['Trong phạm vi lọc',fmt(list.length)],['Có giảm giá',fmt(result.eligible)],['Top 20%',fmt(result.topCount)],['Mức giảm cao nhất',discounts.length?(Math.max(...discounts.map(r=>r.percent))*100).toFixed(1)+'%':'—']].map(([label,v])=>`<div><span>${label}</span><b>${v}</b></div>`).join('');
- $('dealHead').innerHTML='<tr>'+tableColumns.map(([k,l])=>`<th tabindex="0" data-deal-sort="${k}" aria-sort="${k===sort?(dir===1?'ascending':'descending'):'none'}">${l}${k===sort?(dir===1?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
- $('dealBody').innerHTML=list.slice(page*100,page*100+100).map(r=>'<tr>'+tableColumns.map(([k])=>{
+ const visibleColumns = $('dealAllColumns').checked ? tableColumns : tableColumns.slice(0, primaryFields.length);
+ $('dealHead').innerHTML='<tr>'+visibleColumns.map(([k,l])=>`<th tabindex="0" data-deal-sort="${k}" aria-sort="${k===sort?(dir===1?'ascending':'descending'):'none'}">${l}${k===sort?(dir===1?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
+ $('dealBody').innerHTML=list.slice(page*100,page*100+100).map(r=>'<tr>'+visibleColumns.map(([k])=>{
   let val=r[k];if(['baseline','filePrice','deduction','finalPrice','saving'].includes(k))val=money(val);else if(k==='percent')val=val===null?'—':(val*100).toFixed(2)+'%';else if(k==='stock')val=val===null?'Chưa rõ':fmt(val);
   return `<td data-field="${k}" class="${['finalPrice','saving','percent'].includes(k)?'deal-price':''}" title="${E(val??'')}">${E(val??'—')}${k==='name'?'<small>'+E(r.ma)+'</small>':''}</td>`;
  }).join('')+'</tr>').join('')||'<tr><td colspan="16" class="deal-empty">'+(meta?'Không có sản phẩm phù hợp. Thử đổi bộ lọc hoặc cách so sánh.':'Chọn một phiên giá rồi bấm Nạp lại kho phiên để phân tích.')+'</td></tr>';
  $('dealRules').textContent='Top 20% = làm tròn lên 20% số '+($('dealGroup').checked?'model':'mã SP')+' có mức giảm dương sau bộ lọc. '+($('dealGroup').checked?`Mỗi model chọn mã giảm tốt nhất; tồn cộng các biến thể đã lọc. ${result.missingModel} mã chưa có model được giữ riêng, không đoán theo tên. `:'')+(window.stockReportContext?.()||'Chưa tải tồn kho')+'.';
+ $('dealReset').disabled = !($('dealSearch').value || $('dealCategory').value || $('dealBrand').value ||
+   $('dealStock').checked || $('dealGroup').checked || $('dealTop').checked);
  $('dealCount').textContent=`${list.length} kết quả · ${list.filter(r=>r.review.length).length} mã cần kiểm tra ưu đãi`;
  $('dealPage').textContent=`${list.length?page+1:0} / ${Math.ceil(list.length/100)}`;$('dealPrev').disabled=page===0;$('dealNext').disabled=(page+1)*100>=list.length;
  for(const id of ['dealExcel','dealCsv','dealPng','dealText'])$(id).disabled=!list.length||!exportMeta;
@@ -157,9 +161,26 @@ $('dealSource').onchange=()=>load(true);$('dealRefresh').onclick=()=>{refreshSou
 for(const id of ['dealBaseline','dealCash','dealDay'])$(id).onchange=()=>load();
 $('dealMetric').onchange=()=>{sort=$('dealMetric').value;dir=-1;page=0;render();};
 for(const id of ['dealCategory','dealBrand','dealStock','dealGroup','dealTop'])$(id).onchange=()=>{page=0;render();};$('dealSearch').oninput=()=>{page=0;render();};
+$('dealReset').onclick = () => {
+  for (const id of ['dealSearch', 'dealCategory', 'dealBrand']) $(id).value = '';
+  for (const id of ['dealStock', 'dealGroup', 'dealTop']) $(id).checked = false;
+  page = 0;
+  render();
+};
+$('dealAllColumns').onchange = () => {
+  if (!$('dealAllColumns').checked && !primaryFields.includes(sort)) {
+    sort = $('dealMetric').value;
+    dir = -1;
+  }
+  render();
+};
 $('dealPrev').onclick=()=>{page--;render();};$('dealNext').onclick=()=>{page++;render();};$('dealExcel').onclick=()=>exportSheet();$('dealCsv').onclick=()=>exportSheet(true);$('dealPng').onclick=images;$('dealImageClose').onclick=()=>$('dealImageDialog').close();
 $('dealText').onclick=async()=>{const m=exportMeta,text=`DEAL NGÀY ${m.day} — so với ${m.baseline==='listing'?'niêm yết':'hôm trước'}\n`+result.rows.map((r,i)=>`${i+1}. ${r.name} [${r.ma}]\nThực trả: ${money(r.finalPrice)} · Giảm: ${money(r.saving)}${r.percent===null?'':' ('+(r.percent*100).toFixed(2)+'%)'}${r.review.length?' · Có ưu đãi cần kiểm tra':''}`).join('\n\n')+'\n\nChưa cộng ưu đãi có điều kiện. Đối chiếu Excel kèm theo.';try{await navigator.clipboard.writeText(text);toast('Đã sao chép nội dung để gửi Zalo');}catch(e){download(new Blob([text],{type:'text/plain;charset=utf-8'}),`Deal_${m.day}.txt`);}};
-window.addEventListener('price-sessions-updated',refreshSources);
+window.addEventListener('price-sessions-updated', () => {
+  const previousSource = $('dealSource').value;
+  refreshSources();
+  if (!previousSource && $('dealSource').value && !tab.classList.contains('hid')) load(true);
+});
 window.DealWorkspace={load,refreshSources,getRows:()=>result.rows};
 refreshSources();render();
 window.switchMainTab('deals');

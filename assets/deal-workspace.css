@@ -43,3 +43,21 @@
 #dealTable td small{display:block;color:var(--t2);font-size:10px;font-weight:400;margin-top:4px}
 #dealTable tbody td[data-field=finalPrice]{font-weight:750;color:var(--gn)}
 #dealTable tbody td[data-field=km]{min-width:280px}
+
+.deal-help summary, .deal-more {cursor:pointer;font-size:12px;color:var(--t2)}
+.deal-help p {padding:8px 0;line-height:1.6}
+.deal-more {display:inline-flex;align-items:center;gap:8px;padding:10px 0}
+@media (max-width: 700px) {
+  #dealTable td[data-field=name], #dealTable th[data-deal-sort=name] {
+    position:sticky;left:0;background:var(--bg1);min-width:125px;width:125px;
+    max-width:125px;z-index:1;border-right:1px solid var(--bd)
+  }
+  #dealTable th[data-deal-sort=name] {z-index:3;background:var(--bg3)}
+}
+@media (max-width: 540px) {
+  #tabDeals .deal-hero {flex-direction:row;align-items:center;gap:8px}
+  #tabDeals .deal-hero h1 {font-size:23px}
+  #tabDeals .deal-inputs {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #tabDeals .deal-inputs>label:first-child {grid-column:1/-1}
+  #tabDeals .deal-inputs select {min-width:0}
+}

@@ -41,7 +41,12 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   assert.equal(await page.inputValue('#dealDay'),'2026-12-07');
   const example=await page.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003'));
   assert.equal(example.finalPrice,8590000);assert.equal(example.saving,400000);
-  await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.fill('#dealSearch','');
+  await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.click('#dealReset');
+  assert.equal(await page.inputValue('#dealSearch'), '');
+  assert.equal(await page.locator('#dealHead th').count(), 8);
+  await page.check('#dealAllColumns');
+  assert.equal(await page.locator('#dealHead th').count(), 16);
+  await page.uncheck('#dealAllColumns');
   await page.check('#dealTop');const top=await page.evaluate(()=>DealWorkspace.getRows());assert(top.length>0&&top.length<expected);assert(top.every(r=>r.saving>0));
   await page.selectOption('#dealMetric','saving');const sorted=await page.evaluate(()=>DealWorkspace.getRows());assert(sorted[0].saving>=sorted.at(-1).saving);
   for(const [id,name]of [['dealExcel','deals.xlsx'],['dealCsv','design.csv']]){const event=page.waitForEvent('download');await page.click('#'+id);await (await event).saveAs(path.join(out,name));}
