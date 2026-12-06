@@ -20,8 +20,8 @@ const priceRanges = [
 ];
 const topMetrics = {topPercent: 'percent', topSaving: 'saving'};
 let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='percent',dir=-1,page=0,token=0,sessions=[],sourceNote='',exportMeta=null;
-let exportingExcel = false, imagePreview;
-const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=retail-filters-1';document.head.append(css);
+let exportingExcel = false, imagePreview, pickerPage = 0;
+const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=session-date-1';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
 tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải giá điện thoại A7</button><input hidden type="file" accept=".xls,.xlsx" id="dealQuickFile"></div>
 <details class="card source-drawer"><summary>Nguồn dữ liệu <small id="dealSourceSummary"></small></summary>
@@ -37,7 +37,10 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
 </div></div>
 <div class="deal-kpis" id="dealKpis"><div><span>Trong phạm vi lọc</span><b>—</b></div><div><span>Có giảm giá</span><b>—</b></div><div><span>Top 20%</span><b>—</b></div><div><span>Mức giảm cao nhất</span><b>—</b></div></div>
 <div class="card"><div class="card-head deal-list-head">
-  <div class="deal-list-source"><b>Danh sách triển khai</b><span class="deal-muted" id="dealActiveFile">Chưa chọn phiên giá</span></div>
+  <div class="deal-list-source">
+    <div class="deal-source-title"><b>Danh sách triển khai</b><button class="btn btn-ghost btn-sm" id="dealChooseSession" aria-haspopup="dialog">Chọn phiên giá</button></div>
+    <span class="deal-muted" id="dealActiveFile">Chưa chọn phiên giá</span>
+  </div>
   <div class="deal-price-times" id="dealPriceTimes" hidden>
     <div><span id="dealPriceDayLabel">Giá áp dụng</span><time id="dealPriceDay"></time></div>
     <div><span>Cập nhật phiên (giờ VN)</span><time id="dealSessionTime"></time></div>
@@ -68,7 +71,21 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
 </div>
 <div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealPng">Ảnh Zalo</button><button class="btn btn-ghost" id="dealCsv">↓ CSV thiết kế</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
 <p class="deal-muted" id="dealScope">Excel và CSV lấy toàn bộ kết quả sau lọc, theo thứ tự bảng.</p><p class="deal-muted" id="dealRules"></p><label class="deal-more"><input type="checkbox" id="dealAllColumns"> Hiện đầy đủ cột và điều kiện khuyến mãi</label><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
-</div></div><dialog id="dealImageDialog" aria-labelledby="dealImageTitle">
+</div></div>
+<dialog id="dealSessionPicker" aria-labelledby="dealPickerTitle">
+  <div class="deal-picker-head"><h2 id="dealPickerTitle">Chọn phiên giá</h2><button class="btn btn-ghost" id="dealPickerClose">Đóng</button></div>
+  <div class="deal-picker-filters">
+    <label>Ngày nhập (giờ VN)<select class="uinp" id="dealPickDay"></select></label>
+    <label>Nhóm hàng<select class="uinp" id="dealPickGroup"></select></label>
+    <label>Tìm file<input class="uinp" id="dealPickSearch" type="search" placeholder="Tên file hoặc nhãn phiên"></label>
+  </div>
+  <p class="deal-muted" id="dealPickCount" role="status"></p>
+  <ul id="dealPickRows" class="deal-picker-rows"></ul>
+  <div id="dealPickPager" class="deal-picker-pager" hidden>
+    <button class="btn btn-ghost btn-sm" id="dealPickPrev">← Trước</button><output id="dealPickPage"></output><button class="btn btn-ghost btn-sm" id="dealPickNext">Sau →</button>
+  </div>
+</dialog>
+<dialog id="dealImageDialog" aria-labelledby="dealImageTitle">
   <div class="deal-dialog-head"><h2 id="dealImageTitle">Ảnh gửi Zalo</h2><button class="btn btn-ghost" id="dealImageClose">Đóng</button></div>
   <div class="deal-image-layout">
     <div class="deal-image-options">
@@ -134,18 +151,71 @@ function renderBrandSummary(products) {
   ).join('') || '<p class="deal-muted">Chưa có sản phẩm giảm giá trong bộ lọc.</p>';
 }
 const nav=document.createElement('button');nav.id='mtBtnDeals';nav.className='mtab';nav.innerHTML='✦ Deal & Top 20%';nav.onclick=()=>window.switchMainTab('deals');document.querySelector('.maintabs').prepend(nav);
-const oldSwitch=window.switchMainTab;window.switchMainTab=function(name){oldSwitch(name);tab.classList.toggle('hid',name!=='deals');nav.classList.toggle('on',name==='deals');if(name==='deals'){refreshSources();if(meta)render();else if($('dealSource').value)load(true);}};
+const oldSwitch = window.switchMainTab;
+function showTab(name) {
+ oldSwitch(name);
+ tab.classList.toggle('hid', name !== 'deals');
+ nav.classList.toggle('on', name === 'deals');
+}
+window.switchMainTab = function (name) {
+ showTab(name);
+ if (name !== 'deals') return;
+ refreshSources();
+ if (meta) render();
+ else if ($('dealSource').value) load(true);
+};
 function notice(s,bad=false){$('dealSourceNote').textContent=s;$('dealSourceNote').classList.toggle('deal-error',bad);}
 function refreshSources(){
  const keep=$('dealSource').value;sessions=PriceSessions.listForAnalysis();
  const options = sessions.map(session => {
-   const effective = session.effectiveDate ? 'Áp dụng ' + exporter.date(session.effectiveDate) : '';
+   const effective = typeof session.effectiveDate === 'string' ? 'Áp dụng ' + exporter.date(session.effectiveDate) : '';
    const created = C.vietnamTime(session.createdAt);
    const label = [effective, created && 'Lưu ' + created.label, session.category, session.fileName].filter(Boolean).join(' · ');
    return `<option value="${E(session.id)}">${E(label)}</option>`;
  });
  $('dealSource').innerHTML = '<option value="">— Chọn phiên giá đã lưu —</option>' + options.join('');
  $('dealSource').value=keep;if(!$('dealSource').value&&sessions.length)$('dealSource').value=sessions[0].id;
+ if ($('dealSessionPicker').open) renderPicker();
+}
+async function openSession(id) {
+ refreshSources();
+ if (!sessions.some(session => session.id === id)) {
+  toast('Phiên giá này chưa có trong kho.', false);
+  return;
+ }
+ $('dealSource').value = id;
+ if ($('dealSessionPicker').open) $('dealSessionPicker').close();
+ if (tab.classList.contains('hid')) showTab('deals');
+ await load(true);
+}
+function renderPicker() {
+ const dayControl = $('dealPickDay');
+ const selectedDay = dayControl.value;
+ const days = C.importDays(sessions);
+ dayControl.replaceChildren(new Option('Tất cả ngày nhập', ''), ...days.map(day => new Option(exporter.date(day), day)));
+ dayControl.value = days.includes(selectedDay) ? selectedDay : '';
+ fillFilter('dealPickGroup', sessions.map(session => session.category), 'Tất cả nhóm hàng', group => C.norm(group).trim());
+ const matches = C.filterSessions(sessions, {day: dayControl.value, category: $('dealPickGroup').value, q: $('dealPickSearch').value});
+ const size = 10;
+ const pages = Math.max(1, Math.ceil(matches.length / size));
+ pickerPage = Math.min(pickerPage, pages - 1);
+ $('dealPickCount').textContent = matches.length ? fmt(matches.length) + ' phiên' :
+  sessions.length ? 'Không có phiên phù hợp. Thử chọn ngày hoặc nhóm hàng khác.' : 'Chưa có phiên giá trong kho.';
+ $('dealPickRows').innerHTML = matches.slice(pickerPage * size, (pickerPage + 1) * size).map(session => {
+  const active = meta?.id === session.id && exportMeta;
+  const imported = C.vietnamTime(session.createdAt)?.label || 'Chưa rõ';
+  const effective = typeof session.effectiveDate === 'string' ? ' · Áp dụng ' + exporter.date(session.effectiveDate) : '';
+  const rowInfo = [session.category, Number.isFinite(session.count) && fmt(session.count) + ' mã',
+   session.label && session.label !== session.fileName ? session.label : ''].filter(Boolean).join(' · ');
+  return `<li${active ? ' class="deal-picker-active"' : ''}>
+   <div><b>${E(session.fileName)}</b><small>${E(rowInfo)}</small><small>Nhập ${E(imported + effective)}</small></div>
+   <button type="button" class="btn ${active ? 'btn-ghost' : 'btn-ac'} btn-sm" data-session-id="${E(session.id)}"${active ? ' disabled' : ''}>${active ? 'Đang xem' : 'Mở bảng'}</button>
+  </li>`;
+ }).join('');
+ $('dealPickPager').hidden = pages === 1;
+ $('dealPickPrev').disabled = pickerPage === 0;
+ $('dealPickNext').disabled = pickerPage >= pages - 1;
+ $('dealPickPage').textContent = (pickerPage + 1) + ' / ' + pages;
 }
 async function load(resetDay=false){
  const id=$('dealSource').value,t=++token;
@@ -211,8 +281,8 @@ function config() {
 }
 function render(){
  const file = $('dealActiveFile');
- file.textContent = exportMeta?.source || 'Chưa chọn phiên giá';
- file.title = exportMeta?.source || '';
+ file.textContent = exportMeta ? [meta.category, exportMeta.source].filter(Boolean).join(' · ') : 'Chưa chọn phiên giá';
+ file.title = exportMeta ? file.textContent : '';
  $('dealPriceTimes').hidden = !exportMeta;
  if (exportMeta) {
    $('dealPriceDayLabel').textContent = exporter.priceDayLabel(exportMeta);
@@ -398,6 +468,20 @@ $('dealImageDialog').addEventListener('close', () => {
 
 $('dealMasterButton').onclick = () => $('dealMasterFile').click();
 $('dealStockButton').onclick = () => window.switchMainTab('stock');
+$('dealChooseSession').onclick = () => {
+ refreshSources();
+ renderPicker();
+ $('dealSessionPicker').showModal();
+};
+$('dealPickerClose').onclick = () => $('dealSessionPicker').close();
+function pickerFilterChanged() { pickerPage = 0; renderPicker(); }
+$('dealPickDay').onchange = $('dealPickGroup').onchange = $('dealPickSearch').oninput = pickerFilterChanged;
+$('dealPickPrev').onclick = () => { pickerPage--; renderPicker(); };
+$('dealPickNext').onclick = () => { pickerPage++; renderPicker(); };
+$('dealPickRows').onclick = event => {
+ const action = event.target.closest('button[data-session-id]');
+ if (action) openSession(action.dataset.sessionId);
+};
 $('dealMasterFile').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
@@ -501,7 +585,7 @@ window.addEventListener('price-sessions-updated', () => {
   refreshSources();
   if (!previousSource && $('dealSource').value && !tab.classList.contains('hid')) load(true);
 });
-window.DealWorkspace={load,refreshSources,getRows:()=>result.rows};
+window.DealWorkspace={load,refreshSources,openSession,getRows:()=>result.rows};
 refreshSources();render();
 window.switchMainTab('deals');
 })();

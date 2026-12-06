@@ -42,3 +42,15 @@ test('brand and price narrow the eligible set before ranking by percent or money
   assert.deepEqual(C.select(rows, {...filters, top: true}).rows.map(row => row.ma), ['percent']);
   assert.deepEqual(C.select(rows, {...filters, top: true, metric: 'saving'}).rows.map(row => row.ma), ['money']);
 });
+
+test('saved sessions filter by Vietnam import day independently of the price date', () => {
+  const sessions = [
+    {id: 'a', category: 'Điện Thoại', fileName: 'Bảng A7.xls', effectiveDate: '2026-12-07', createdAt: Date.parse('2026-12-05T17:05:00Z')},
+    {id: 'b', category: 'Laptop', fileName: 'Bảng A7.xls', effectiveDate: '2026-12-07', createdAt: Date.parse('2026-12-05T18:05:00Z')},
+    {id: 'c', category: 'Điện Thoại', fileName: 'Bảng A7.xls', effectiveDate: '2026-12-06', createdAt: Date.parse('2026-12-05T16:55:00Z')},
+  ];
+  assert.deepEqual(C.importDays(sessions), ['2026-12-06', '2026-12-05']);
+  assert.deepEqual(C.filterSessions(sessions, {day: '2026-12-06'}).map(row => row.id), ['b', 'a']);
+  assert.deepEqual(C.filterSessions(sessions, {day: '2026-12-06', category: 'dien thoai', q: 'bang a7'}).map(row => row.id), ['a']);
+  assert.deepEqual(C.filterSessions(sessions, {day: '2026-12-07'}), []);
+});

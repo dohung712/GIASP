@@ -773,7 +773,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 </div><!-- /app -->
 
-<script src="assets/deal-core.js?v=retail-filters-1"></script>
+<script src="assets/deal-core.js?v=session-date-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
@@ -5662,7 +5662,7 @@ refreshTables();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const clone=x=>JSON.parse(JSON.stringify(x));
-const stamp=t=>new Date(t).toLocaleString('vi-VN',{hour12:false});
+const stamp = timestamp => DealCore.vietnamTime(timestamp)?.label || 'Chưa rõ';
 const money=n=>n==null?'—':Number(n).toLocaleString('vi-VN')+'đ';
 const sideState={N:null,M:null}, metas=new Map(), memory=new Map();
 let dbPromise=null, storageMode='indexeddb', selectedN='',selectedM='',page=0,detail=null,detailPage=0;
@@ -5837,17 +5837,28 @@ function renderSelects(){
 }
 function render(){
   if(!$('psRows'))return;refreshStatus();renderSelects();window.dispatchEvent(new CustomEvent('price-sessions-updated'));
-  const category=$('psCategory').value;
-  $('psCategory').innerHTML='<option value="">Tất cả ngành hàng</option>'+[...new Set([...metas.values()].map(m=>m.category))].sort().map(c=>`<option>${esc(c)}</option>`).join('');$('psCategory').value=category;
-  const q=$('psSearch').value.toLocaleLowerCase('vi-VN');
-  const list=[...metas.values()].filter(m=>(!category||m.category===category)&&(!q||`${m.fileName} ${m.label} ${m.category} ${stamp(m.createdAt)}`.toLocaleLowerCase('vi-VN').includes(q))).sort((a,b)=>b.createdAt-a.createdAt);
+  const all = [...metas.values()];
+  const groupControl = $('psCategory');
+  const dayControl = $('psImportDay');
+  const selectedGroup = groupControl.value;
+  const selectedDay = dayControl.value;
+  const groups = [...new Set(all.map(m => m.category).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'vi'));
+  const days = DealCore.importDays(all);
+  groupControl.replaceChildren(new Option('Tất cả nhóm hàng',''), ...groups.map(group => new Option(group, group)));
+  groupControl.value = groups.includes(selectedGroup) ? selectedGroup : '';
+  dayControl.replaceChildren(new Option('Tất cả ngày nhập',''), ...days.map(day => new Option(day.split('-').reverse().join('/'), day)));
+  dayControl.value = days.includes(selectedDay) ? selectedDay : '';
+  const list = DealCore.filterSessions(all, {day: dayControl.value, category: groupControl.value, q: $('psSearch').value});
   const totalPages=Math.max(1,Math.ceil(list.length/20));page=Math.min(page,totalPages-1);
   $('psPage').textContent=`${list.length} phiên · Trang ${page+1}/${totalPages}`;
   $('psPrev').disabled=page===0;$('psNext').disabled=page>=totalPages-1;
   $('psRows').innerHTML=list.slice(page*20,page*20+20).map(m=>{
     const status=m.syncing?'Đang đồng bộ…':m.synced?(m.local?'Máy này + Google Sheets':'Google Sheets'):m.local?'Đã lưu máy · chờ đồng bộ':'Chưa lưu bền vững';
-    return `<tr><td><b>${esc(stamp(m.createdAt))}</b><small>${esc(m.label)}</small></td><td><b>${esc(m.fileName)}</b><small>${esc(m.sheetName||'')} · ${Number(m.rowCount)||0} hàng</small></td><td>${esc(m.category)}</td><td class="nr">${Number(m.count)||0}${!m.count?'<small class="ps-error">Cần chỉnh cột</small>':''}</td><td><span class="ps-state ${m.synced?'ps-saved':''}" title="${esc(m.error||status)}">${esc(status)}</span>${m.error?`<small class="ps-error">${esc(m.error)}</small>`:''}</td><td><div class="ps-actions"><button class="btn btn-ghost btn-sm" data-ps="view" data-id="${m.id}">Xem</button><button class="btn btn-ghost btn-sm" data-ps="N" data-id="${m.id}">Chọn N</button><button class="btn btn-ghost btn-sm" data-ps="M" data-id="${m.id}">Chọn M</button></div></td></tr>`;
-  }).join('')||'<tr><td colspan="6"><div class="ps-empty"><b>Chưa có phiên phù hợp</b><p>Tải file giá trong tab So sánh giá. Tool sẽ tự lưu từng lần tải để bạn mở lại và đối chiếu.</p><button class="btn btn-ac" onclick="switchMainTab(\'compare\')">＋ Tải file giá</button></div></td></tr>';
+    const effective = typeof m.effectiveDate === 'string' ? '<small>Áp dụng ' + esc(m.effectiveDate.split('-').reverse().join('/')) + '</small>' : '';
+    return `<tr><td><b>${esc(stamp(m.createdAt))}</b>${effective}</td><td><b>${esc(m.fileName)}</b><small>${esc(m.sheetName||'')} · ${Number(m.rowCount)||0} hàng</small>${m.label && m.label !== m.fileName ? '<small>' + esc(m.label) + '</small>' : ''}</td><td>${esc(m.category)}</td><td class="nr">${Number(m.count)||0}${!m.count?'<small class="ps-error">Cần chỉnh cột</small>':''}</td><td><span class="ps-state ${m.synced?'ps-saved':''}" title="${esc(m.error||status)}">${esc(status)}</span>${m.error?`<small class="ps-error">${esc(m.error)}</small>`:''}</td><td><div class="ps-actions"><button class="btn btn-ac btn-sm" data-ps="deal" data-id="${esc(m.id)}">Mở bảng Deal</button><button class="btn btn-ghost btn-sm" data-ps="view" data-id="${esc(m.id)}">Xem</button><button class="btn btn-ghost btn-sm" data-ps="N" data-id="${esc(m.id)}">Chọn N</button><button class="btn btn-ghost btn-sm" data-ps="M" data-id="${esc(m.id)}">Chọn M</button></div></td></tr>`;
+  }).join('') || `<tr><td colspan="6"><div class="ps-empty">${all.length
+    ? '<b>Không có phiên phù hợp</b><p>Thử đổi ngày nhập, nhóm hàng hoặc từ khóa.</p>'
+    : '<b>Chưa có phiên giá</b><p>Chọn mẫu theo nhóm hàng trong tab So sánh giá để tải file.</p><button class="btn btn-ac" onclick="switchMainTab(\'compare\')">＋ Tải file giá</button>'}</div></td></tr>`;
 }
 async function view(id){
   try{detail=await getSession(id);detailPage=0;$('psDetail').showModal();$('psDetailSearch').value='';renderDetail();}
@@ -5885,7 +5896,7 @@ tab.innerHTML=`<div class="ps-heading"><div><div class="ps-eyebrow">LỊCH SỬ 
 <div class="ps-kpis"><div><span>Tổng số phiên</span><strong id="psTotal">0</strong></div><div><span>Đã đồng bộ</span><strong id="psCloud">0</strong></div><div><span>Chờ đồng bộ</span><strong id="psPending">0</strong></div><div><span>Phiên gần nhất</span><strong class="ps-date" id="psLatest">Chưa có phiên</strong></div></div>
 <div class="card" id="psPair"><div class="card-head"><span class="sec-t">Đối chiếu hai phiên</span></div><div class="card-body ps-pair"><label>Phiên gốc · N<select id="psSelectN" class="uinp"></select></label><span class="ps-arrow">→</span><label>Phiên đối chiếu · M<select id="psSelectM" class="uinp"></select></label><button class="btn btn-ac" id="psCompare">So sánh hai phiên</button><button class="btn btn-ghost" id="psSwap" title="Đổi chiều so sánh">⇄ Đảo chiều</button></div></div>
 <p id="psNotice" role="status" aria-live="polite">Phiên được lưu trên trình duyệt trước, sau đó đồng bộ Google Sheets. Dùng Sao lưu trong cửa sổ Xem để giữ thêm một bản.</p>
-<div class="card"><div class="card-head ps-toolbar"><span class="sec-t">Các phiên đã lưu</span><input id="psSearch" class="uinp" placeholder="Tìm tên file, nhãn hoặc thời gian…" aria-label="Tìm phiên"><select id="psCategory" class="uinp" aria-label="Lọc ngành hàng"><option value="">Tất cả ngành hàng</option></select></div><div class="tbl-wrap"><table class="ps-table"><thead><tr><th>Thời gian tải</th><th>File giá</th><th>Ngành hàng</th><th>Số SP</th><th>Lưu trữ</th><th>Thao tác</th></tr></thead><tbody id="psRows"></tbody></table></div><div class="ps-pagination"><span id="psPage"></span><button class="btn btn-ghost btn-sm" id="psPrev">← Trước</button><button class="btn btn-ghost btn-sm" id="psNext">Sau →</button></div></div>
+<div class="card"><div class="card-head ps-toolbar"><span class="sec-t">Các phiên đã lưu</span><input id="psSearch" class="uinp" placeholder="Tìm tên file, nhãn hoặc thời gian…" aria-label="Tìm phiên"><select id="psImportDay" class="uinp" aria-label="Ngày nhập (giờ VN)"><option value="">Tất cả ngày nhập</option></select><select id="psCategory" class="uinp" aria-label="Nhóm hàng"><option value="">Tất cả nhóm hàng</option></select></div><div class="tbl-wrap"><table class="ps-table"><thead><tr><th>Ngày nhập (giờ VN)</th><th>File giá</th><th>Nhóm hàng</th><th>Số SP</th><th>Lưu trữ</th><th>Thao tác</th></tr></thead><tbody id="psRows"></tbody></table></div><div class="ps-pagination"><span id="psPage"></span><button class="btn btn-ghost btn-sm" id="psPrev">← Trước</button><button class="btn btn-ghost btn-sm" id="psNext">Sau →</button></div></div>
 <dialog id="psDetail"><div class="ps-detail-head"><div><h2 id="psDetailTitle"></h2><p id="psDetailMeta"></p></div><button class="btn btn-ghost" id="psDetailClose" aria-label="Đóng chi tiết">✕</button></div><div class="ps-detail-tools"><input id="psDetailSearch" class="uinp" placeholder="Tìm mã, tên sản phẩm hoặc khuyến mãi…" aria-label="Tìm trong phiên"><button class="btn btn-ghost" id="psOpenN">Mở vào N</button><button class="btn btn-ghost" id="psOpenM">Mở vào M</button><button class="btn btn-ac" id="psBackup">↓ Sao lưu phiên</button></div><div class="tbl-wrap"><table class="ps-table"><thead><tr><th>Mã SP</th><th>Tên sản phẩm</th><th>Giá gốc</th><th>Giá bán</th><th>Khuyến mãi</th></tr></thead><tbody id="psDetailRows"></tbody></table></div><div class="ps-pagination"><span id="psDetailPage"></span><button class="btn btn-ghost btn-sm" id="psDetailPrev">← Trước</button><button class="btn btn-ghost btn-sm" id="psDetailNext">Sau →</button></div></dialog>`;
 $('tabCatalog').after(tab);
 $('tabCompare').prepend($('step1Body').closest('.card'),$('step2Body').closest('.card'));
@@ -5894,10 +5905,17 @@ const nav=document.createElement('button');nav.className='mtab';nav.id='mtBtnSes
 const oldSwitch=window.switchMainTab;
 window.switchMainTab=function(name){oldSwitch(name);tab.classList.toggle('hid',name!=='sessions');nav.classList.toggle('on',name==='sessions');if(name==='sessions')render();};
 $('step2Body').insertAdjacentHTML('beforeend',`<div class="ps-autosave"><div><b>● Tự động lưu phiên khi tải file</b><small id="psMini">Mỗi file tải lên sẽ được lưu thành một phiên riêng.</small></div><button class="btn btn-ghost btn-sm" onclick="switchMainTab('sessions')">Mở kho phiên →</button><button class="btn btn-ghost btn-sm" id="psSaveN" title="Tạo phiên mới sau khi chỉnh nhãn, ngành hoặc cột">Lưu lại N</button><button class="btn btn-ghost btn-sm" id="psSaveM" title="Tạo phiên mới sau khi chỉnh nhãn, ngành hoặc cột">Lưu lại M</button><small class="ps-wide">Đổi ngành hoặc chỉnh cột sau khi tải? Bấm Lưu lại N/M để tạo phiên đã chỉnh. Phiên cũ vẫn được giữ lại.</small></div>`);
-$('psRows').addEventListener('click',e=>{const b=e.target.closest('[data-ps]');if(!b)return;if(b.dataset.ps==='view')view(b.dataset.id);else choose(b.dataset.id,b.dataset.ps);});
+$('psRows').addEventListener('click', event => {
+  const action = event.target.closest('[data-ps]');
+  if (!action) return;
+  const {id, ps} = action.dataset;
+  if (ps === 'deal') window.DealWorkspace.openSession(id);
+  else if (ps === 'view') view(id);
+  else choose(id, ps);
+});
 $('psSelectN').onchange=e=>selectedN=e.target.value;$('psSelectM').onchange=e=>selectedM=e.target.value;
 $('psCompare').onclick=compare;$('psSwap').onclick=()=>{[selectedN,selectedM]=[selectedM,selectedN];renderSelects();};
-$('psSearch').oninput=$('psCategory').onchange=()=>{page=0;render();};
+$('psSearch').oninput=$('psCategory').onchange=$('psImportDay').onchange=()=>{page=0;render();};
 $('psPrev').onclick=()=>{page--;render();};$('psNext').onclick=()=>{page++;render();};
 $('psSync').onclick=syncAll;$('psImportBtn').onclick=()=>$('psImport').click();$('psImport').onchange=e=>importFile(e.target.files[0]);
 $('psDetailClose').onclick=()=>$('psDetail').close();$('psDetailSearch').oninput=()=>{detailPage=0;renderDetail();};
@@ -6136,6 +6154,6 @@ observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,80)
 })();
 </script><script src="assets/deal-catalog.js"></script><script src="assets/deal-export.js?v=retail-filters-1"></script>
 <script src="assets/deal-poster.js?v=price-time-1"></script>
-<script src="assets/deal-workspace.js?v=retail-filters-1"></script>
+<script src="assets/deal-workspace.js?v=session-date-1"></script>
 </body>
 </html>
