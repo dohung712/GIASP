@@ -235,3 +235,69 @@
   white-space: nowrap;
   color: var(--t0);
 }
+
+.deal-source-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+#dealChooseSession {min-height: 28px}
+#dealSessionPicker {
+  margin: auto;
+  width: min(760px, calc(100% - 24px));
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow: auto;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--bg1);
+  color: var(--t0);
+  padding: 16px;
+  box-shadow: 0 20px 56px #17171140;
+}
+#dealSessionPicker::backdrop {background: #11182088}
+.deal-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.deal-picker-head h2 {font-size: 19px}
+.deal-picker-filters {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1.35fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.deal-picker-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--t2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.deal-picker-filters .uinp {width: 100%; min-width: 0; min-height: 34px}
+.deal-picker-rows {display: grid; gap: 6px; list-style: none; max-height: 49vh; overflow: auto; margin-top: 8px}
+.deal-picker-rows > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 7px;
+  background: var(--bg2);
+}
+.deal-picker-rows .deal-picker-active {border-color: var(--ac); background: var(--acs)}
+.deal-picker-rows :is(b, small) {display: block; overflow-wrap: anywhere}
+.deal-picker-rows small {margin-top: 2px; color: var(--t2); font-size: 11px}
+.deal-picker-rows button {flex: none; min-height: 30px}
+.deal-picker-pager {display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px}
+.deal-picker-pager[hidden] {display: none}
+@media(max-width: 540px) {
+  .deal-picker-filters {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .deal-picker-filters label:last-child {grid-column: 1/-1}
+}

@@ -48,6 +48,19 @@ function vietnamTime(timestamp) {
   .map(({type, value}) => [type, value]));
  return {day: `${year}-${month}-${day}`, label: `${hour}:${minute}, ${day}/${month}/${year}`};
 }
+function importDays(sessions) {
+ return [...new Set(sessions.map(session => vietnamTime(session.createdAt)?.day).filter(Boolean))].sort().reverse();
+}
+function filterSessions(sessions, {day = '', category = '', q = ''} = {}) {
+ const group = norm(category).trim();
+ const search = norm(q).trim();
+ return sessions.filter(session => {
+  const imported = vietnamTime(session.createdAt);
+  if (day && imported?.day !== day) return false;
+  if (group && norm(session.category).trim() !== group) return false;
+  return !search || norm([session.fileName, session.label, session.category, imported?.label].join(' ')).includes(search);
+ }).sort((a, b) => b.createdAt - a.createdAt || String(b.id).localeCompare(String(a.id)));
+}
 function previousSession(sessions, current, day) {
  const wantedDay = previousDay(day);
  return sessions.filter(s => s.id !== current.id && s.category === current.category &&
@@ -103,6 +116,6 @@ function select(rows, {q = '', category = '', brand = '', priceRange = null, dis
  list.sort((a,b)=>compare(a[sort],b[sort],dir)||a.ma.localeCompare(b.ma));
  return {rows:list,eligible:eligible.length,topCount:count,missingModel};
 }
-const api={norm,amount,cashDiscount,effectiveDay,previousDay,vietnamTime,previousSession,priceInfo,analyze,select,compare,validateA7};
+const api={norm,amount,cashDiscount,effectiveDay,previousDay,vietnamTime,importDays,filterSessions,previousSession,priceInfo,analyze,select,compare,validateA7};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DealCore=api;
 })(typeof window!=='undefined'?window:globalThis);
