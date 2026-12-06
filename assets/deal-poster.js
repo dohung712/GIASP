@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const {money, date, percent, baseline, priceName, stockLabel, savingsLabel} = window.DealExport;
+  const {money, date, baseline, priceDayLabel, priceName, stockLabel, savingsLabel} = window.DealExport;
   const palette = {
     paper: '#edf2ed',
     white: '#ffffff',
@@ -111,7 +111,10 @@
     box(ctx, margin, 52, 12, 12, 6, palette.lime);
     text(ctx, 'GIASP', margin + 26, 45, {size: 25, weight: 700, color: '#f6fff3'});
     text(ctx, 'TRIỂN KHAI NỘI BỘ', margin + 129, 48, {size: 20, weight: 600, color: '#c0dcc8'});
-    text(ctx, date(meta.day), canvasWidth - margin, 46, {size: 26, weight: 600, color: '#f6fff3', align: 'right'});
+    text(ctx, priceDayLabel(meta) + ' ' + date(meta.day), canvasWidth - margin, 35,
+      {size: 26, weight: 700, color: '#f6fff3', align: 'right', width: 600});
+    text(ctx, 'Cập nhật phiên ' + (meta.sessionTime ? meta.sessionTime + ' (giờ VN)' : 'chưa rõ'), canvasWidth - margin, 72,
+      {size: 21, color: '#c0dcc8', align: 'right', width: 600});
     text(ctx, title, margin, 101, {size: 68, weight: 700, color: '#ffffff', width: cardWidth});
     text(ctx, 'So với ' + baseline(meta).toLocaleLowerCase('vi-VN'), margin, 202,
       {size: 26, color: '#d6ebda'});

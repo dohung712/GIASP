@@ -6,7 +6,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  const out=fs.mkdtempSync(path.join(os.tmpdir(),'giasp-test-'));
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  try{
-  const context=await browser.newContext({viewport:{width:1440,height:1050},acceptDownloads:true,locale:'vi-VN'});
+  const context=await browser.newContext({viewport:{width:1440,height:1050},acceptDownloads:true,locale:'vi-VN',timezoneId:'America/Los_Angeles'});
   const remote=new Map(),errors=[];let writes=0;
   async function setup(ctx){
    await ctx.addInitScript(()=>sessionStorage.setItem('pwOk','1'));
@@ -24,6 +24,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
    });
   }
   await setup(context);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-12-05T17:05:00Z'));
   await page.goto(process.env.GIASP_URL||'http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.DealWorkspace&&typeof XLSX!=='undefined');
   const sample=process.env.GIASP_SAMPLE;
@@ -39,6 +40,14 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   await page.click('#mtBtnDeals');await page.locator('.deal-options').filter({has:page.locator('#dealRefresh')}).evaluate(el=>el.open=true);await page.click('#dealRefresh');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
   const expected=sample?144:11;assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),expected);
   assert.equal(await page.inputValue('#dealDay'),'2026-12-07');
+  assert.equal(await page.locator('#dealPriceDayLabel').textContent(), 'Giá áp dụng');
+  assert.equal(await page.locator('#dealPriceDay').textContent(), '07/12/2026');
+  assert.equal(await page.locator('#dealSessionTime').textContent(), '00:05, 06/12/2026');
+  await page.fill('#dealDay', '2026-12-08');
+  await page.waitForFunction(() => document.querySelector('#dealPriceDayLabel').textContent === 'Ngày đang xét');
+  assert.match(await page.locator('#dealSourceNote').textContent(), /Ngày áp dụng ghi trong file 07\/12\/2026/);
+  await page.click('#dealRefresh');
+  await page.waitForFunction(() => document.querySelector('#dealPriceDay').textContent === '07/12/2026');
   const example=await page.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003'));
   assert.equal(example.finalPrice,8590000);assert.equal(example.saving,400000);
   await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.locator('.deal-quick summary').click();await page.click('#dealReset');
@@ -59,6 +68,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   for(const [id,name]of [['dealExcel','deals.xlsx'],['dealCsv','design.csv']]){const event=page.waitForEvent('download');await page.click('#'+id);await (await event).saveAs(path.join(out,name));}
   const csv = fs.readFileSync(path.join(out, 'design.csv'), 'utf8');
   assert.match(csv.split('\r\n')[0], /"Giá hiển thị","Nhãn mức giảm","Dòng giá đối chiếu"/);
+  assert.match(csv, /"Giá áp dụng","00:05, 06\/12\/2026"/);
   assert.match(csv, /"Tiết kiệm"|"Giảm \d/);
   await page.click('#dealPng');
   const dialog = page.locator('#dealImageDialog');

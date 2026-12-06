@@ -5,7 +5,7 @@
 ## Sử dụng
 
 1. Vào **So sánh giá**, chọn đúng ngành hàng và mẫu file; với `Mau In 58 A7 Ban Trai Nghiem.xls` chọn Điện thoại / mẫu 58. Upload vào ô N hoặc M. Mỗi lần upload tự tạo một phiên độc lập, giữ cả dữ liệu và cấu hình cột.
-2. Mở **Deal & Top 20%**, chọn phiên, bấm **Nạp lại kho phiên**. Ngày giá ưu tiên “Ngày áp dụng” trong file A7, không phải thời điểm upload. Có thể điều chỉnh ngày dùng cho lần phân tích hiện tại; thao tác này không sửa phiên gốc.
+2. Mở **Deal & Top 20%**, chọn phiên, bấm **Nạp lại kho phiên**. Đầu bảng hiển thị ngày áp dụng từ file và thời điểm tạo phiên theo giờ Việt Nam. Khi file thiếu ngày, tool dùng ngày tạo phiên làm mốc và ghi rõ căn cứ. Có thể chọn ngày đang xét cho lần phân tích hiện tại.
 3. Chọn **Giá niêm yết** hoặc **Giá thực trả hôm trước**, xếp hạng theo **% giảm** hoặc **Số tiền giảm**.
 4. Lọc ngành hàng, hãng, tìm tên/mã/model; có thể chỉ lấy sản phẩm còn tồn. Upload tồn kho tại tab Tồn kho để có số lượng và mã model. Phạm vi siêu thị / trạng thái hàng tính theo phần Tồn kho đang chọn, không phải tồn kho lịch sử ngày giá.
 5. Bật Top 20% và xuất ngay từ bảng. Excel có trang **Deal triển khai** để đọc nhanh, trang **Chi tiết & ưu đãi** để soát theo mã và trang **Nguồn & phạm vi**. CSV có thêm các cột giá và nhãn đã định dạng cho thiết kế.
@@ -18,7 +18,7 @@
 - Chọn phương án giảm tiền trong câu “hoặc”, không cộng cả PMH lẫn tiền mặt. Không quy đổi quà, không tự cộng HS–SV, ngân hàng, trả góp, thu cũ, giảm dịch vụ, ưu đãi mua kèm hoặc các điều kiện chưa xác nhận.
 - Nhận diện bằng quy tắc, không khẳng định hiểu được mọi cách viết khuyến mãi. Câu nhiều khoản giảm không rõ cách kết hợp được để nguyên giá và ghi cột cần kiểm tra. Ưu đãi riêng theo chiến dịch ngoài file **chưa được tự áp dụng**; cần cấu trúc và quy tắc cộng dồn của file chiến dịch trước khi bổ sung.
 - S trống: để trống giá so sánh / tiền giảm / % giảm. Không suy ra S = U và không xếp hạng mức giảm so với niêm yết cho mã đó.
-- So hôm trước: chọn phiên upload cuối cùng **cùng ngành**, có ngày áp dụng đúng ngày liền trước. Phiên cũ chưa có ngày áp dụng thì đọc lại dữ liệu gốc; nếu vẫn không nhận diện được, dùng ngày upload theo múi giờ trình duyệt. Cả hai ngày dùng cùng lựa chọn trừ thêm khuyến mãi. Thiếu phiên / mã hôm trước → chưa có giá so sánh, không thay bằng ngày gần nhất.
+- So hôm trước: chọn phiên upload cuối cùng **cùng ngành**, có ngày áp dụng đúng ngày liền trước. Phiên cũ chưa có ngày áp dụng thì đọc lại dữ liệu gốc; nếu vẫn không nhận diện được, dùng ngày tạo phiên theo giờ Việt Nam. Cả hai ngày dùng cùng lựa chọn trừ thêm khuyến mãi. Thiếu phiên / mã hôm trước → chưa có giá so sánh, không thay bằng ngày gần nhất.
 - Top 20%: `ceil(20% × số mã/model có giảm dương sau bộ lọc)`. Không tính dòng thiếu giá mốc, không giảm hoặc tăng giá. Đổi cột sắp xếp chỉ đổi thứ tự trình bày; tiêu chí chọn top nằm ở mục Xếp hạng theo.
 - Gộp model: dùng mã model của dữ liệu tồn kho, giữ riêng từng SKU nếu thiếu model; chọn biến thể có chỉ số giảm tốt nhất làm đại diện và cộng tồn các biến thể trong phạm vi lọc. Màu khác có thể có giá khác: ảnh/Excel luôn có mã SKU đại diện và số biến thể.
 - Dòng trùng mã giống nhau được gộp. Tab Deal chặn xếp hạng file A7 có dòng trùng mã nhưng tên/giá/khuyến mãi khác nhau để người dùng kiểm tra nguồn.

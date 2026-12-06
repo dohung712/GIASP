@@ -38,8 +38,22 @@ function effectiveDay(data){
 }
 function validDay(day){return /^\d{4}-\d{2}-\d{2}$/.test(day)&&!isNaN(Date.parse(day))&&new Date(day+'T12:00:00Z').toISOString().slice(0,10)===day;}
 function previousDay(day){if(!validDay(day))throw Error('Ngày giá không hợp lệ');const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}
-function localDay(t){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-function previousSession(sessions,current,day){return sessions.filter(s=>s.id!==current.id&&s.category===current.category&&(s.effectiveDate||localDay(s.createdAt))===previousDay(day)).sort((a,b)=>b.createdAt-a.createdAt||b.id.localeCompare(a.id))[0]||null;}
+const vietnamClock = new Intl.DateTimeFormat('en-GB', {
+ timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+ hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+function vietnamTime(timestamp) {
+ if (!Number.isFinite(timestamp) || Number.isNaN(new Date(timestamp).getTime())) return null;
+ const {year, month, day, hour, minute} = Object.fromEntries(vietnamClock.formatToParts(timestamp)
+  .map(({type, value}) => [type, value]));
+ return {day: `${year}-${month}-${day}`, label: `${hour}:${minute}, ${day}/${month}/${year}`};
+}
+function previousSession(sessions, current, day) {
+ const wantedDay = previousDay(day);
+ return sessions.filter(s => s.id !== current.id && s.category === current.category &&
+  (s.effectiveDate || vietnamTime(s.createdAt)?.day) === wantedDay)
+  .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id))[0] || null;
+}
 function validateA7(data){
  const seen=new Map(),conflicts=new Set();let duplicates=0;
  for(const row of data||[]){const sku=String(row?.[6]||'').replace(/\D/g,'').padStart(13,'0');if(!/^\d{13}$/.test(sku)||sku==='0000000000000')continue;
@@ -77,6 +91,6 @@ function select(rows,{q='',category='',brand='',stock=false,group=false,top=fals
  list.sort((a,b)=>compare(a[sort],b[sort],dir)||a.ma.localeCompare(b.ma));
  return {rows:list,eligible:eligible.length,topCount:count,missingModel};
 }
-const api={norm,amount,cashDiscount,effectiveDay,previousDay,localDay,previousSession,priceInfo,analyze,select,compare,validateA7};
+const api={norm,amount,cashDiscount,effectiveDay,previousDay,vietnamTime,previousSession,priceInfo,analyze,select,compare,validateA7};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DealCore=api;
 })(typeof window!=='undefined'?window:globalThis);
