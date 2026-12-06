@@ -1,0 +1,68 @@
+// Run against `python -m http.server 3000`. No production Sheets writes.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
+(async()=>{
+ const out=fs.mkdtempSync(path.join(os.tmpdir(),'giasp-test-'));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({viewport:{width:1440,height:1050},acceptDownloads:true,locale:'vi-VN'});
+  const remote=new Map(),errors=[];let writes=0;
+  async function setup(ctx){
+   await ctx.addInitScript(()=>sessionStorage.setItem('pwOk','1'));
+   await ctx.route('https://script.google.com/**',async route=>{
+    const req=route.request(),url=new URL(req.url());let json;
+    if(req.method()==='POST'){
+     writes++;const j=JSON.parse(req.postData());
+     if(j.kind==='price_session'){remote.set(j.data.id,j.data);json={ok:true,sessionId:j.data.id};}else json={ok:true};
+    }else if(url.searchParams.get('action')==='ping')json={ok:true,capabilities:['price_sessions_v1']};
+    else {const kind=url.searchParams.get('kind');let data=null;
+     if(kind==='price_sessions')data=Object.fromEntries([...remote].map(([id,s])=>[id,{id,createdAt:s.createdAt,fileName:s.fileName,sheetName:s.sheetName,label:s.label,category:s.config.tplName,groupId:s.config.tplId,count:Object.keys(s.records).length,rowCount:s.data.length}]));
+     else if(kind?.startsWith('session_'))data=remote.get(kind.slice(8));json={ok:true,data};
+    }
+    await route.fulfill({json});
+   });
+  }
+  await setup(context);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.GIASP_URL||'http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.DealWorkspace&&typeof XLSX!=='undefined');
+  const sample=process.env.GIASP_SAMPLE;
+  if(sample)await page.locator('#fM').setInputFiles(sample);
+  else {
+   const content=await page.evaluate(()=>{
+    const data=[[]];for(let i=0;i<11;i++){const r=[];r[0]='OPPO A6x test '+i;r[4]='Ngày áp dụng:07/12/2026';r[6]='013149100'+String(5003+i);r[7]='Tặng PMH 250,000đ hoặc Giảm 200,000đ';r[18]='8,990,000đ';r[20]=8790000-i*10000;data.push(r);}
+    const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet(data),'Test');return [...new Uint8Array(XLSX.write(b,{type:'array',bookType:'xlsx'}))];
+   });
+   await page.locator('#fM').setInputFiles({name:'test-prices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(content)});
+  }
+  await page.waitForFunction(()=>PriceSessions.listForAnalysis().length===1);
+  await page.click('#mtBtnDeals');await page.click('#dealRefresh');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  const expected=sample?144:11;assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),expected);
+  assert.equal(await page.inputValue('#dealDay'),'2026-12-07');
+  const example=await page.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003'));
+  assert.equal(example.finalPrice,8590000);assert.equal(example.saving,400000);
+  await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.fill('#dealSearch','');
+  await page.check('#dealTop');const top=await page.evaluate(()=>DealWorkspace.getRows());assert(top.length>0&&top.length<expected);assert(top.every(r=>r.saving>0));
+  await page.selectOption('#dealMetric','saving');const sorted=await page.evaluate(()=>DealWorkspace.getRows());assert(sorted[0].saving>=sorted.at(-1).saving);
+  for(const [id,name]of [['dealExcel','deals.xlsx'],['dealCsv','design.csv']]){const event=page.waitForEvent('download');await page.click('#'+id);await (await event).saveAs(path.join(out,name));}
+  await page.click('#dealPng');await page.waitForSelector('#dealImages canvas');const png=page.waitForEvent('download');await page.locator('#dealImages button').first().click();await (await png).saveAs(path.join(out,'zalo.png'));await page.click('#dealImageClose');
+  await page.selectOption('#dealBaseline','previous');await page.waitForFunction(()=>document.querySelector('#dealSourceNote').textContent.includes('Chưa có phiên cùng ngành'));assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),0);
+  await page.uncheck('#dealTop');await page.selectOption('#dealBaseline','listing');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'desktop.png')});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'mobile.png')});
+  // Upload yesterday with a price 100,000 higher, preserving the original current source.
+  const previousFile=await page.evaluate(()=>{const data=JSON.parse(JSON.stringify(rawM));for(const row of data){if(row[6]){row[4]='Ngày áp dụng:06/12/2026';row[20]=pp(row[20])+100000;}}const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet(data),'Yesterday');return [...new Uint8Array(XLSX.write(b,{type:'array',bookType:'xlsx'}))];});
+  await page.locator('#fN').setInputFiles({name:'yesterday-test.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(previousFile)});
+  await page.waitForFunction(()=>PriceSessions.listForAnalysis().length===2);
+  await page.selectOption('#dealBaseline','previous');await page.waitForFunction(()=>DealWorkspace.getRows().some(r=>r.ma==='0131491005003'&&r.saving===100000));
+  assert.equal(await page.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003').baseline),8690000);
+  await page.selectOption('#dealBaseline','listing');await page.waitForFunction(()=>DealWorkspace.getRows().some(r=>r.ma==='0131491005003'&&r.saving===400000));
+  // A fresh context gets the persisted session through the existing sync API.
+  await page.waitForFunction(()=>PriceSessions.listForAnalysis().length===2&&PriceSessions.listForAnalysis().every(s=>s.synced));
+  const context2=await browser.newContext();await setup(context2);const page2=await context2.newPage();page2.on('pageerror',e=>errors.push(e.message));
+  await page2.goto(process.env.GIASP_URL||'http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
+  await page2.waitForFunction(()=>window.PriceSessions&&PriceSessions.listForAnalysis().length===2);
+  await page2.click('#mtBtnDeals');const currentID=await page.evaluate(()=>PriceSessions.listForAnalysis().find(s=>s.fileName!=='yesterday-test.xlsx').id);await page2.selectOption('#dealSource',currentID);await page2.click('#dealRefresh');await page2.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  assert.equal(await page2.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003').finalPrice),8590000);
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({products:expected,oppo:example.finalPrice,top:top.length,mockedSyncWrites:writes,freshBrowserSync:true,artifacts:out,errors}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
