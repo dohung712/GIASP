@@ -36,12 +36,12 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
    await page.locator('#fM').setInputFiles({name:'test-prices.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(content)});
   }
   await page.waitForFunction(()=>PriceSessions.listForAnalysis().length===1);
-  await page.click('#mtBtnDeals');await page.click('#dealRefresh');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  await page.click('#mtBtnDeals');await page.locator('.deal-options').filter({has:page.locator('#dealRefresh')}).evaluate(el=>el.open=true);await page.click('#dealRefresh');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
   const expected=sample?144:11;assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),expected);
   assert.equal(await page.inputValue('#dealDay'),'2026-12-07');
   const example=await page.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003'));
   assert.equal(example.finalPrice,8590000);assert.equal(example.saving,400000);
-  await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.click('#dealReset');
+  await page.fill('#dealSearch','0131491005003');assert.equal(await page.locator('#dealBody tr').count(),1);await page.locator('.deal-quick summary').click();await page.click('#dealReset');
   assert.equal(await page.inputValue('#dealSearch'), '');
   assert.equal(await page.locator('#dealHead th').count(), 8);
   await page.check('#dealAllColumns');
@@ -66,7 +66,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   const context2=await browser.newContext();await setup(context2);const page2=await context2.newPage();page2.on('pageerror',e=>errors.push(e.message));
   await page2.goto(process.env.GIASP_URL||'http://127.0.0.1:3000/',{waitUntil:'domcontentloaded'});
   await page2.waitForFunction(()=>window.PriceSessions&&PriceSessions.listForAnalysis().length===2);
-  await page2.click('#mtBtnDeals');const currentID=await page.evaluate(()=>PriceSessions.listForAnalysis().find(s=>s.fileName!=='yesterday-test.xlsx').id);await page2.selectOption('#dealSource',currentID);await page2.click('#dealRefresh');await page2.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  await page2.click('#mtBtnDeals');const currentID=await page.evaluate(()=>PriceSessions.listForAnalysis().find(s=>s.fileName!=='yesterday-test.xlsx').id);await page2.locator('.deal-options').filter({has:page2.locator('#dealRefresh')}).evaluate(el=>el.open=true);await page2.selectOption('#dealSource',currentID);await page2.click('#dealRefresh');await page2.waitForFunction(()=>DealWorkspace.getRows().length>0);
   assert.equal(await page2.evaluate(()=>DealWorkspace.getRows().find(r=>r.ma==='0131491005003').finalPrice),8590000);
   assert.deepEqual(errors,[]);console.log(JSON.stringify({products:expected,oppo:example.finalPrice,top:top.length,mockedSyncWrites:writes,freshBrowserSync:true,artifacts:out,errors}));
  }finally{await browser.close();}
