@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-t="light">
+<html lang="vi" data-t="retail-gold">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -339,7 +339,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 </style>
 <style>.smart-tools{margin:10px 0;padding:10px 14px;border:1px solid #d4dfed;border-radius:10px;background:var(--bg2,#f5f8fc)}.smart-tools summary{cursor:pointer;font-size:12px;font-weight:600;padding:5px;color:var(--t1,#203959)}.smart-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.smart-toolbar .uinp{width:auto;min-width:130px;max-width:100%}.smart-toolbar label{display:flex;gap:8px;align-items:center}.smart-columns{display:flex;gap:12px;flex-wrap:wrap;padding:12px 0}.smart-columns label{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}.smart-count{display:block;color:var(--t2);line-height:1.6}.smart-row-hidden,.smart-col-hidden,.smart-section-hidden{display:none!important}#smartExplorer{margin-top:24px}#smartExplorer th{cursor:pointer;white-space:nowrap}#smartExplorer td{max-width:360px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;padding:12px}#smartExplorer tbody tr:nth-child(even){background:var(--bg2,#f2f6fc)}#smartExplorer p{font-size:12px;line-height:1.7;color:var(--t2)}#smartVisibility{margin:12px 0}th[aria-sort]:focus-visible{outline:2px solid #3d80d5;outline-offset:-2px}@media(max-width:600px){.smart-toolbar>.uinp{flex:1;min-width:120px}.smart-toolbar label{flex-wrap:wrap}}@media print{.smart-tools,.smart-toolbar{display:none!important}}
-</style></head>
+</style><link rel="stylesheet" href="assets/retail-theme.css">
+</head>
 <body>
 <div id="pwGate" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0d1117;font-family:'Inter',sans-serif;">
   <div style="width:min(320px,90vw);background:#161b22;border:1px solid #2d3748;border-radius:14px;padding:28px 24px;box-shadow:0 4px 24px rgba(0,0,0,.45);text-align:center;">
@@ -372,7 +373,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   setTimeout(function(){input.focus();},50);
 })();
 </script>
-<div id="app" data-t="light">
+<div id="app" data-t="retail-gold">
 
 <!-- ════ TOPBAR ════ -->
 <div class="topbar">
@@ -413,6 +414,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 <!-- SETTINGS -->
 <div class="settings" id="settPanel">
+  <label class="srow"><span class="slbl">Giao diện</span><select id="themeSel" class="msel" onchange="setTheme(this.value)">
+    <option value="retail-gold">Vàng đen</option>
+    <option value="retail-blue">Xanh điện máy</option>
+    <optgroup label="Bảng màu khác">
+      <option value="light">Sáng</option><option value="dark">Tối</option><option value="slate">Xám xanh</option>
+      <option value="emerald">Xanh ngọc</option><option value="violet">Tím</option><option value="rose">Hồng</option>
+      <option value="amber">Hổ phách</option><option value="ocean">Xanh biển</option><option value="coffee">Cà phê</option>
+      <option value="mono">Đơn sắc</option>
+    </optgroup>
+  </select></label>
   <div class="srow"><span class="slbl">Cỡ chữ</span><input type="range" min="11" max="18" value="13" id="fszRng" oninput="applyFsz(this.value)"><span class="sval" id="fszVal">13px</span></div>
   <div class="srow"><span class="slbl">Số hàng</span><select class="msel" id="rowLim" onchange="if(allRows.length)renderTbl()"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option><option value="9999">Tất cả</option></select></div>
   <div class="srow"><span class="slbl">Chiều cao hàng</span><select class="msel" id="rowH" onchange="if(allRows.length)renderTbl()"><option value="c">Compact</option><option value="n" selected>Bình thường</option><option value="t">Rộng</option></select></div>
@@ -762,7 +773,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 </div><!-- /app -->
 
-<script src="assets/deal-core.js?v=price-time-1"></script>
+<script src="assets/deal-core.js?v=retail-filters-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
@@ -948,12 +959,12 @@ let mapCols={ma:-1,name:-1,ggoc:-1,ggi:-1,km:-1};
 // ═══════════════════════════════════════════════════════
 //  THEME & FONT
 // ═══════════════════════════════════════════════════════
-function setTheme(t,el){
-  $('app').dataset.t=t;
-  document.documentElement.dataset.t=t;
-  document.querySelectorAll('.tdot').forEach(d=>d.classList.remove('on'));
-  el.classList.add('on');
-  try{localStorage.setItem('bgp_t',t);}catch(e){}
+function setTheme(theme) {
+  $('app').dataset.t = theme;
+  document.documentElement.dataset.t = theme;
+  $('themeSel').value = theme;
+  document.querySelectorAll('.tdot').forEach(dot => dot.classList.toggle('on', dot.title === theme));
+  try { localStorage.setItem('bgp_t', theme); } catch (error) {}
 }
 function setFont(f){
   $('app').style.fontFamily=f;
@@ -3923,14 +3934,11 @@ function promoFinalInfo(r){
 (function init(){
   // Restore preferences
   try{
-    const firstPro=localStorage.getItem('bgp_v10_light')!=='1';
-    const t=firstPro?'light':(localStorage.getItem('bgp_t')||'light');
-    if(firstPro){localStorage.setItem('bgp_v10_light','1');localStorage.setItem('bgp_t','light');}
+    const savedTheme = localStorage.getItem('bgp_t');
+    const firstRetail = localStorage.getItem('bgp_retail_theme') !== '1';
+    setTheme(firstRetail && savedTheme === 'light' ? 'retail-gold' : savedTheme || 'retail-gold');
+    if (firstRetail) localStorage.setItem('bgp_retail_theme', '1');
     const f=localStorage.getItem('bgp_f');
-    if(t){
-      $('app').dataset.t=t;document.documentElement.dataset.t=t;
-      document.querySelectorAll('.tdot').forEach(d=>d.classList.toggle('on',d.title===t));
-    }
     if(f){
       $('app').style.fontFamily=f;
       for(const o of $('fontSel').options)if(o.value===f){o.selected=true;break;}
@@ -6126,8 +6134,8 @@ $('smExport').onclick=()=>{if(!data){toast('Nạp nguồn dữ liệu trước',
 const visibility=[['guideCard','Hướng dẫn'],['statsRow','Thống kê so sánh'],['sumBar','Tóm tắt biến động'],['chartArea','Biểu đồ so sánh'],['promoStats','Thống kê khuyến mãi'],['promoChart','Biểu đồ khuyến mãi'],['vipMetrics','Chỉ số báo cáo'],['vipChatLaunch','Nút chatbox']];const prefs=read('bgp_v12_visibility',{});const menu=document.createElement('details');menu.id='smartVisibility';menu.className='smart-tools';menu.innerHTML='<summary>👁 Menu ẩn / hiện giao diện</summary><div class="smart-columns">'+visibility.map(([id,l])=>`<label><input type="checkbox" data-section="${id}" ${prefs[id]===false?'':'checked'}>${l}</label>`).join('')+'</div><button class="btn btn-ghost" id="smShowAll">Hiện tất cả</button>';$('tabCompare').before(menu);const apply=()=>visibility.forEach(([id])=>$(id)?.classList.toggle('smart-section-hidden',prefs[id]===false));menu.querySelectorAll('[data-section]').forEach(n=>n.onchange=()=>{prefs[n.dataset.section]=n.checked;save('bgp_v12_visibility',prefs);apply();});$('smShowAll').onclick=()=>{visibility.forEach(([id])=>prefs[id]=true);menu.querySelectorAll('input').forEach(n=>n.checked=true);save('bgp_v12_visibility',prefs);apply();};apply();renderColumns();refresh();
 observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,80);});scan();window.SmartTables={selectRows,compare,matches,exportRows,tableValue,infer};
 })();
-</script><script src="assets/deal-catalog.js"></script><script src="assets/deal-export.js?v=price-time-1"></script>
+</script><script src="assets/deal-catalog.js"></script><script src="assets/deal-export.js?v=retail-filters-1"></script>
 <script src="assets/deal-poster.js?v=price-time-1"></script>
-<script src="assets/deal-workspace.js?v=price-time-1"></script>
+<script src="assets/deal-workspace.js?v=retail-filters-1"></script>
 </body>
 </html>

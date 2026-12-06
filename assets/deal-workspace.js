@@ -10,9 +10,18 @@ const tableColumns = [
   ...primaryFields.map(field => columns.find(([key]) => key === field)),
   ...columns.filter(([key]) => !primaryFields.includes(key))
 ];
+const priceRanges = [
+  {id: 'under3', min: 0, max: 3000000, label: 'Dưới 3 triệu'},
+  {id: '3to5', min: 3000000, max: 5000000, label: '3 đến dưới 5 triệu'},
+  {id: '5to10', min: 5000000, max: 10000000, label: '5 đến dưới 10 triệu'},
+  {id: '10to15', min: 10000000, max: 15000000, label: '10 đến dưới 15 triệu'},
+  {id: '15to25', min: 15000000, max: 25000000, label: '15 đến dưới 25 triệu'},
+  {id: '25plus', min: 25000000, max: null, label: 'Từ 25 triệu'},
+];
+const topMetrics = {topPercent: 'percent', topSaving: 'saving'};
 let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='percent',dir=-1,page=0,token=0,sessions=[],sourceNote='',exportMeta=null;
 let exportingExcel = false, imagePreview;
-const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=price-time-1';document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=retail-filters-1';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
 tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải giá điện thoại A7</button><input hidden type="file" accept=".xls,.xlsx" id="dealQuickFile"></div>
 <details class="card source-drawer"><summary>Nguồn dữ liệu <small id="dealSourceSummary"></small></summary>
@@ -34,7 +43,29 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
     <div><span>Cập nhật phiên (giờ VN)</span><time id="dealSessionTime"></time></div>
   </div>
 </div><div class="card-body">
-<div class="deal-filters"><input id="dealSearch" class="uinp" placeholder="Tìm tên sản phẩm, mã SP, model…" aria-label="Tìm sản phẩm"><select id="dealCategory" class="uinp" aria-label="Ngành hàng"><option value="">Tất cả ngành hàng</option></select><select id="dealBrand" class="uinp" aria-label="Hãng"><option value="">Tất cả hãng</option></select><label><input type="checkbox" id="dealStock"> Chỉ còn hàng</label><label><input type="checkbox" id="dealGroup"> Gộp theo mã model</label><label class="deal-top"><input type="checkbox" id="dealTop"> Top 20%</label><button class="btn btn-ghost btn-sm" id="dealReset">Xóa bộ lọc</button></div>
+<div class="deal-quick">
+  <input id="dealSearch" class="uinp" placeholder="Tìm tên, mã SP, model…" aria-label="Tìm sản phẩm">
+  <div class="deal-primary-filters">
+    <label>Hãng<select id="dealBrand" class="uinp"><option value="">Tất cả hãng</option></select></label>
+    <label><span id="dealPriceLabel">Giá thực trả</span><select id="dealPriceRange" class="uinp">
+      <option value="">Tất cả khoảng giá</option>${priceRanges.map(range => `<option value="${range.id}">${range.label}</option>`).join('')}
+    </select></label>
+    <label>Mức giảm<select id="dealDiscount" class="uinp">
+      <option value="">Tất cả sản phẩm</option><option value="discounted">Chỉ sản phẩm giảm</option>
+      <option value="topPercent">Top 20% · % giảm</option><option value="topSaving">Top 20% · tiền giảm</option>
+    </select></label>
+  </div>
+  <div class="deal-filter-tools">
+    <details class="deal-options"><summary>Bộ lọc khác</summary>
+      <div class="deal-filters">
+        <select id="dealCategory" class="uinp" aria-label="Ngành hàng"><option value="">Tất cả ngành hàng</option></select>
+        <label><input type="checkbox" id="dealStock"> Chỉ còn hàng</label>
+        <label><input type="checkbox" id="dealGroup"> Gộp theo mã model</label>
+      </div>
+    </details>
+    <div class="deal-filter-result"><output id="dealFilterCount" aria-live="polite"></output><button class="btn btn-ghost btn-sm" id="dealReset" hidden>Xóa bộ lọc</button></div>
+  </div>
+</div>
 <div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealPng">Ảnh Zalo</button><button class="btn btn-ghost" id="dealCsv">↓ CSV thiết kế</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
 <p class="deal-muted" id="dealScope">Excel và CSV lấy toàn bộ kết quả sau lọc, theo thứ tự bảng.</p><p class="deal-muted" id="dealRules"></p><label class="deal-more"><input type="checkbox" id="dealAllColumns"> Hiện đầy đủ cột và điều kiện khuyến mãi</label><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
 </div></div><dialog id="dealImageDialog" aria-labelledby="dealImageTitle">
@@ -61,8 +92,6 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
   </div>
 </dialog>`;
 $('tabCatalog').after(tab);
-const filters = tab.querySelector('.deal-filters');
-tab.querySelector('.deal-inputs').after(filters);
 const resultsCard = $('dealTable').closest('.card');
 const analysis = document.createElement('div');
 analysis.className = 'deal-analysis';
@@ -80,15 +109,7 @@ setup.innerHTML = '<summary>Phiên giá, so sánh và xếp hạng</summary>';
 setupCard.before(setup);
 setup.append(setupCard);
 tab.querySelector('.deal-hero').after(analysis);
-const quick = document.createElement('div');
-quick.className = 'deal-quick';
-const more = document.createElement('details');
-more.className = 'deal-options';
-more.innerHTML = '<summary>Bộ lọc khác</summary>';
-quick.append($('dealSearch'), $('dealTop').closest('label'), more);
-more.append(filters);
 const tableWrap = $('dealTable').closest('.tbl-wrap');
-tableWrap.before(quick);
 const resultBody = tableWrap.parentElement;
 tableWrap.before(resultBody.querySelector('.deal-actions'));
 resultBody.append($('dealScope'), $('dealRules'));
@@ -155,8 +176,8 @@ async function load(resetDay=false){
   const catalog=typeof catalogLoad==='function'?catalogLoad():{};
   for(const r of rows){const ref=window.stockDealReference?.(r.ma);const code=DealCatalog.current().products[r.ma];r.model=code?.model||ref?.model||'';r.category=code?.category||ref?.category||catalog[r.ma]?.group||meta.category;r.brand=code?.brand||r.brand;r.reviewText=r.review.join(' • ');}
   window.stockDecorate?.(rows);
-  const fill=(id,values,label)=>{const old=$(id).value;$(id).innerHTML=`<option value="">${label}</option>`+[...new Set(values)].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi')).map(v=>`<option>${E(v)}</option>`).join('');$(id).value=old;};
-  fill('dealCategory',rows.map(r=>r.category),'Tất cả ngành hàng');fill('dealBrand',rows.map(r=>r.brand),'Tất cả hãng');
+  fillFilter('dealCategory', rows.map(r => r.category), 'Tất cả ngành hàng');
+  fillFilter('dealBrand', rows.map(r => r.brand), 'Tất cả hãng', brand => C.norm(brand).trim());
   const missing=rows.filter(r=>r.baseline===null).length,review=rows.filter(r=>r.review.length).length;
   sourceNote=`${meta.fileName}. ${exporter.priceDayLabel({daySource})} ${exporter.date(day)}. `+
    (meta.effectiveDate && daySource === 'selected' ? 'Ngày áp dụng ghi trong file ' + exporter.date(meta.effectiveDate) + '. ' : '')+
@@ -167,7 +188,27 @@ async function load(resetDay=false){
   notice(sourceNote,baseline==='previous'&&!prior);page=0;render();
  }catch(e){if(t!==token)return;rows=[];meta=null;exportMeta=null;render();notice('Không phân tích được: '+e.message,true);}
 }
-function config(){return {q:$('dealSearch').value,category:$('dealCategory').value,brand:$('dealBrand').value,stock:$('dealStock').checked,group:$('dealGroup').checked,top:$('dealTop').checked,metric:$('dealMetric').value,sort,dir};}
+function fillFilter(id, values, placeholder, key = value => value) {
+ const control = $(id);
+ const current = key(control.value);
+ const options = new Map();
+ for (const value of values) {
+  if (value && !options.has(key(value))) options.set(key(value), value);
+ }
+ control.replaceChildren(new Option(placeholder, ''), ...[...options.values()]
+  .sort((a, b) => a.localeCompare(b, 'vi')).map(value => new Option(value, value)));
+ control.value = options.get(current) || '';
+}
+function config() {
+ const discount = $('dealDiscount').value;
+ const topMetric = topMetrics[discount];
+ return {
+  q: $('dealSearch').value, category: $('dealCategory').value, brand: $('dealBrand').value,
+  priceRange: priceRanges.find(range => range.id === $('dealPriceRange').value) || null,
+  stock: $('dealStock').checked, group: $('dealGroup').checked, discountedOnly: discount === 'discounted',
+  top: Boolean(topMetric), metric: topMetric || $('dealMetric').value, sort, dir,
+ };
+}
 function render(){
  const file = $('dealActiveFile');
  file.textContent = exportMeta?.source || 'Chưa chọn phiên giá';
@@ -188,7 +229,10 @@ function render(){
  $('dealInventoryNote').textContent = window.stockReportContext?.() || 'Chưa tải tồn kho';
  $('dealSourceSummary').textContent = reference.file ? matched + '/' + rows.length + ' mã khớp bảng model' : 'Chưa nhập bảng mã model';
  if(window.stockDecorate)window.stockDecorate(rows);
- result=C.select(rows,config());const list=result.rows,discounts=list.filter(r=>r.saving>0);
+ const filters = config();
+ result=C.select(rows,filters);const list=result.rows,discounts=list.filter(r=>r.saving>0);
+ $('dealPriceLabel').textContent = $('dealCash').checked ? 'Giá thực trả' : 'Giá file';
+ $('dealFilterCount').textContent = exportMeta ? fmt(list.length) + (filters.group ? ' dòng' : ' sản phẩm') : '';
  renderBrandSummary(discounts);
  page=Math.min(page,Math.max(0,Math.ceil(list.length/100)-1));
  $('dealKpis').innerHTML=[['Trong phạm vi lọc',fmt(list.length)],['Có giảm giá',fmt(result.eligible)],['Top 20%',fmt(result.topCount)],['Mức giảm cao nhất',discounts.length?(Math.max(...discounts.map(r=>r.percent))*100).toFixed(1)+'%':'—']].map(([label,v])=>`<div><span>${label}</span><b>${v}</b></div>`).join('');
@@ -196,11 +240,13 @@ function render(){
  $('dealHead').innerHTML='<tr>'+visibleColumns.map(([k,l])=>`<th tabindex="0" data-deal-sort="${k}" aria-sort="${k===sort?(dir===1?'ascending':'descending'):'none'}">${l}${k===sort?(dir===1?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
  $('dealBody').innerHTML=list.slice(page*100,page*100+100).map(r=>'<tr>'+visibleColumns.map(([k])=>{
   let val=r[k];if(['baseline','filePrice','deduction','finalPrice','saving'].includes(k))val=money(val);else if(k==='percent')val=val===null?'—':(val*100).toFixed(2)+'%';else if(k==='stock')val=val===null?'Chưa rõ':fmt(val);
-  return `<td data-field="${k}" class="${['finalPrice','saving','percent'].includes(k)?'deal-price':''}" title="${E(val??'')}">${E(val??'—')}${k==='name'?'<small>'+E(r.ma)+'</small>':''}</td>`;
- }).join('')+'</tr>').join('')||'<tr><td colspan="16" class="deal-empty">'+(meta?'Không có sản phẩm phù hợp. Thử đổi bộ lọc hoặc cách so sánh.':'Chọn một phiên giá rồi bấm Nạp lại kho phiên để phân tích.')+'</td></tr>';
+  const movement = k === 'saving' || k === 'percent';
+  const color = movement && r.saving < 0 ? 'deal-rise' : movement && r.saving > 0 ? 'deal-price' : '';
+  return `<td data-field="${k}" class="${color}" title="${E(val??'')}">${E(val??'—')}${k==='name'?'<small>'+E(r.ma)+'</small>':''}</td>`;
+ }).join('')+'</tr>').join('')||`<tr><td colspan="${visibleColumns.length}" class="deal-empty">${meta?'Không có sản phẩm phù hợp. Thử đổi bộ lọc hoặc cách so sánh.':'Chọn một phiên giá rồi bấm Nạp lại kho phiên để phân tích.'}</td></tr>`;
  $('dealRules').textContent='Top 20% = làm tròn lên 20% số '+($('dealGroup').checked?'model':'mã SP')+' có mức giảm dương sau bộ lọc. '+($('dealGroup').checked?`Mỗi model chọn mã giảm tốt nhất; tồn cộng các biến thể đã lọc. ${result.missingModel} mã chưa có model được giữ riêng, không đoán theo tên. `:'')+(window.stockReportContext?.()||'Chưa tải tồn kho')+'.';
- $('dealReset').disabled = !($('dealSearch').value || $('dealCategory').value || $('dealBrand').value ||
-   $('dealStock').checked || $('dealGroup').checked || $('dealTop').checked);
+ $('dealReset').hidden = !(filters.q || filters.category || filters.brand || filters.priceRange || filters.stock ||
+   filters.group || filters.discountedOnly || filters.top);
  $('dealCount').textContent=`${list.length} kết quả · ${list.filter(r=>r.review.length).length} mã cần kiểm tra ưu đãi`;
  $('dealPage').textContent=`${list.length?page+1:0} / ${Math.ceil(list.length/100)}`;$('dealPrev').disabled=page===0;$('dealNext').disabled=(page+1)*100>=list.length;
  for (const id of ['dealExcel', 'dealCsv', 'dealPng', 'dealText']) {
@@ -393,13 +439,28 @@ $('dealQuickFile').onchange = async event => {
 };
 $('dealSource').onchange=()=>load(true);$('dealRefresh').onclick=()=>{refreshSources();load(true);};
 for(const id of ['dealBaseline','dealCash','dealDay'])$(id).onchange=()=>load();
-$('dealMetric').onchange=()=>{sort=$('dealMetric').value;dir=-1;page=0;render();};
-for(const id of ['dealCategory','dealBrand','dealStock','dealGroup','dealTop'])$(id).onchange=()=>{page=0;render();};$('dealSearch').oninput=()=>{page=0;render();};
+function filterChanged() { page = 0; render(); }
+$('dealMetric').onchange = () => {
+  sort = $('dealMetric').value;
+  dir = -1;
+  if (topMetrics[$('dealDiscount').value]) $('dealDiscount').value = sort === 'saving' ? 'topSaving' : 'topPercent';
+  filterChanged();
+};
+$('dealDiscount').onchange = () => {
+  const metric = topMetrics[$('dealDiscount').value];
+  if (metric) {
+    $('dealMetric').value = metric;
+    sort = metric;
+    dir = -1;
+  }
+  filterChanged();
+};
+for (const id of ['dealCategory', 'dealBrand', 'dealPriceRange', 'dealStock', 'dealGroup']) $(id).onchange = filterChanged;
+$('dealSearch').oninput = filterChanged;
 $('dealReset').onclick = () => {
-  for (const id of ['dealSearch', 'dealCategory', 'dealBrand']) $(id).value = '';
-  for (const id of ['dealStock', 'dealGroup', 'dealTop']) $(id).checked = false;
-  page = 0;
-  render();
+  for (const id of ['dealSearch', 'dealCategory', 'dealBrand', 'dealPriceRange', 'dealDiscount']) $(id).value = '';
+  for (const id of ['dealStock', 'dealGroup']) $(id).checked = false;
+  filterChanged();
 };
 $('dealAllColumns').onchange = () => {
   if (!$('dealAllColumns').checked && !primaryFields.includes(sort)) {
