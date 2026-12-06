@@ -4,11 +4,16 @@ const $=id=>document.getElementById(id), C=window.DealCore;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null?'—':Number(n).toLocaleString('vi-VN'),money=n=>n==null?'Chưa có':fmt(n)+'đ';
 const columns=[['ma','Mã SP'],['model','Model'],['name','Sản phẩm'],['category','Ngành hàng'],['brand','Hãng'],['baseline','Giá so sánh'],['filePrice','Giá file'],['deduction','Giảm thêm'],['finalPrice','Thực trả'],['saving','Tiền giảm'],['percent','% giảm'],['stock','Tồn bán'],['variants','Số màu/mã'],['deductionText','Khoản đã trừ'],['km','Khuyến mãi'],['reviewText','Cần kiểm tra']];
+const primaryFields = ['name', 'baseline', 'filePrice', 'deduction', 'finalPrice', 'percent', 'saving', 'stock'];
+const tableColumns = [
+  ...primaryFields.map(field => columns.find(([key]) => key === field)),
+  ...columns.filter(([key]) => !primaryFields.includes(key))
+];
 let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='percent',dir=-1,page=0,token=0,sessions=[],sourceNote='',exportMeta=null;
 const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
-tab.innerHTML=`<div class="deal-hero"><div><div class="deal-eyebrow">BANGGIA / DEAL INTELLIGENCE</div><h1>Tìm deal tốt. Triển khai ngay.</h1><p>Giá rõ nguồn, ưu đãi rõ điều kiện, lựa chọn dựa trên dữ liệu.</p></div><button class="btn btn-ac" id="dealUpload">＋ Tải file giá</button></div>
-<div class="card"><div class="card-head"><span class="sec-n">1</span><b>Nguồn & cách tính</b><button class="btn btn-ghost btn-sm" id="dealRefresh" style="margin-left:auto">↻ Nạp lại kho phiên</button></div><div class="card-body deal-inputs">
+tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải file giá</button></div>
+<div class="card"><div class="card-head"><b>Nguồn & cách tính</b><button class="btn btn-ghost btn-sm" id="dealRefresh" style="margin-left:auto">↻ Nạp lại kho phiên</button></div><div class="card-body deal-inputs">
 <label>Phiên giá<select id="dealSource" class="uinp"></select></label><label>Ngày áp dụng<input type="date" id="dealDay" class="uinp"></label>
 <label>So sánh với<select id="dealBaseline" class="uinp"><option value="listing">Giá niêm yết</option><option value="previous">Giá thực trả hôm trước</option></select></label>
 <label>Xếp hạng theo<select id="dealMetric" class="uinp"><option value="percent">Phần trăm giảm</option><option value="saving">Số tiền giảm</option></select></label>
@@ -17,14 +22,45 @@ tab.innerHTML=`<div class="deal-hero"><div><div class="deal-eyebrow">BANGGIA / D
 <div id="dealSourceNote" class="deal-wide deal-notice" role="status">Chọn một phiên đã upload trong kho để bắt đầu.</div>
 </div></div>
 <div class="deal-kpis" id="dealKpis"><div><span>Trong phạm vi lọc</span><b>—</b></div><div><span>Có giảm giá</span><b>—</b></div><div><span>Top 20%</span><b>—</b></div><div><span>Mức giảm cao nhất</span><b>—</b></div></div>
-<div class="card"><div class="card-head"><span class="sec-n">2</span><b>Danh sách triển khai</b><span class="deal-muted" style="margin-left:auto">Bấm tiêu đề cột để sắp xếp</span></div><div class="card-body">
+<div class="card"><div class="card-head"><b>Danh sách triển khai</b><span class="deal-muted" style="margin-left:auto">Bấm tiêu đề cột để sắp xếp</span></div><div class="card-body">
 <div class="deal-filters"><input id="dealSearch" class="uinp" placeholder="Tìm tên sản phẩm, mã SP, model…" aria-label="Tìm sản phẩm"><select id="dealCategory" class="uinp" aria-label="Ngành hàng"><option value="">Tất cả ngành hàng</option></select><select id="dealBrand" class="uinp" aria-label="Hãng"><option value="">Tất cả hãng</option></select><label><input type="checkbox" id="dealStock"> Chỉ còn hàng</label><label><input type="checkbox" id="dealGroup"> Gộp theo mã model</label><label class="deal-top"><input type="checkbox" id="dealTop"> Top 20%</label></div>
 <div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealCsv">↓ Data thiết kế (CSV)</button><button class="btn btn-ghost" id="dealPng">↓ Ảnh PNG gửi Zalo</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
 <p class="deal-muted" id="dealScope">Các bản xuất dùng toàn bộ kết quả sau lọc và sắp xếp, không chỉ trang đang xem.</p><p class="deal-muted" id="dealRules"></p><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
 </div></div><dialog id="dealImageDialog"><div class="deal-dialog-head"><b>Ảnh triển khai nội bộ</b><button class="btn btn-ghost" id="dealImageClose">Đóng</button></div><p class="deal-muted">Mỗi ảnh tối đa 6 sản phẩm. Kiểm tra giá và điều kiện trước khi gửi Zalo.</p><div id="dealImages"></div></dialog>`;
 $('tabCatalog').after(tab);
+const filters = tab.querySelector('.deal-filters');
+tab.querySelector('.deal-inputs').after(filters);
+const resultsCard = $('dealTable').closest('.card');
+const analysis = document.createElement('div');
+analysis.className = 'deal-analysis';
+resultsCard.before(analysis);
+analysis.append(resultsCard);
+const insights = document.createElement('aside');
+insights.className = 'card deal-insights';
+insights.innerHTML = '<h2>Mức giảm theo hãng</h2><p class="deal-muted">Trung bình trên các sản phẩm đang hiển thị có giảm giá.</p><div id="dealBrands"></div>';
+analysis.append(insights);
+
+function renderBrandSummary(products) {
+  const totals = new Map();
+  for (const product of products) {
+    const brand = product.brand || 'Khác';
+    const summary = totals.get(brand) || {sum: 0, count: 0};
+    summary.sum += product.percent;
+    summary.count++;
+    totals.set(brand, summary);
+  }
+  const ranked = [...totals].map(([brand, values]) => ({
+    brand, average: values.sum / values.count
+  })).sort((a, b) => b.average - a.average).slice(0, 6);
+  $('dealBrands').innerHTML = ranked.map(({brand, average}) =>
+    '<div class="brand-line"><span>' + E(brand) + '</span><b>' +
+    (average * 100).toLocaleString('vi-VN', {maximumFractionDigits: 1}) +
+    '%</b><progress max="1" value="' + average / ranked[0].average +
+    '" aria-label="' + E(brand) + '"></progress></div>'
+  ).join('') || '<p class="deal-muted">Chưa có sản phẩm giảm giá trong bộ lọc.</p>';
+}
 const nav=document.createElement('button');nav.id='mtBtnDeals';nav.className='mtab';nav.innerHTML='✦ Deal & Top 20%';nav.onclick=()=>window.switchMainTab('deals');document.querySelector('.maintabs').prepend(nav);
-const oldSwitch=window.switchMainTab;window.switchMainTab=function(name){oldSwitch(name);tab.classList.toggle('hid',name!=='deals');nav.classList.toggle('on',name==='deals');if(name==='deals'){refreshSources();if(meta)render();}};
+const oldSwitch=window.switchMainTab;window.switchMainTab=function(name){oldSwitch(name);tab.classList.toggle('hid',name!=='deals');nav.classList.toggle('on',name==='deals');if(name==='deals'){refreshSources();if(meta)render();else if($('dealSource').value)load(true);}};
 function notice(s,bad=false){$('dealSourceNote').textContent=s;$('dealSourceNote').classList.toggle('deal-error',bad);}
 function refreshSources(){
  const keep=$('dealSource').value;sessions=PriceSessions.listForAnalysis();
@@ -70,12 +106,13 @@ function config(){return {q:$('dealSearch').value,category:$('dealCategory').val
 function render(){
  if(window.stockDecorate)window.stockDecorate(rows);
  result=C.select(rows,config());const list=result.rows,discounts=list.filter(r=>r.saving>0);
+ renderBrandSummary(discounts);
  page=Math.min(page,Math.max(0,Math.ceil(list.length/100)-1));
  $('dealKpis').innerHTML=[['Trong phạm vi lọc',fmt(list.length)],['Có giảm giá',fmt(result.eligible)],['Top 20%',fmt(result.topCount)],['Mức giảm cao nhất',discounts.length?(Math.max(...discounts.map(r=>r.percent))*100).toFixed(1)+'%':'—']].map(([label,v])=>`<div><span>${label}</span><b>${v}</b></div>`).join('');
- $('dealHead').innerHTML='<tr>'+columns.map(([k,l])=>`<th tabindex="0" data-deal-sort="${k}" aria-sort="${k===sort?(dir===1?'ascending':'descending'):'none'}">${l}${k===sort?(dir===1?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
- $('dealBody').innerHTML=list.slice(page*100,page*100+100).map(r=>'<tr>'+columns.map(([k])=>{
+ $('dealHead').innerHTML='<tr>'+tableColumns.map(([k,l])=>`<th tabindex="0" data-deal-sort="${k}" aria-sort="${k===sort?(dir===1?'ascending':'descending'):'none'}">${l}${k===sort?(dir===1?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
+ $('dealBody').innerHTML=list.slice(page*100,page*100+100).map(r=>'<tr>'+tableColumns.map(([k])=>{
   let val=r[k];if(['baseline','filePrice','deduction','finalPrice','saving'].includes(k))val=money(val);else if(k==='percent')val=val===null?'—':(val*100).toFixed(2)+'%';else if(k==='stock')val=val===null?'Chưa rõ':fmt(val);
-  return `<td class="${['finalPrice','saving','percent'].includes(k)?'deal-price':''}" title="${E(val??'')}">${E(val??'—')}</td>`;
+  return `<td data-field="${k}" class="${['finalPrice','saving','percent'].includes(k)?'deal-price':''}" title="${E(val??'')}">${E(val??'—')}${k==='name'?'<small>'+E(r.ma)+'</small>':''}</td>`;
  }).join('')+'</tr>').join('')||'<tr><td colspan="16" class="deal-empty">'+(meta?'Không có sản phẩm phù hợp. Thử đổi bộ lọc hoặc cách so sánh.':'Chọn một phiên giá rồi bấm Nạp lại kho phiên để phân tích.')+'</td></tr>';
  $('dealRules').textContent='Top 20% = làm tròn lên 20% số '+($('dealGroup').checked?'model':'mã SP')+' có mức giảm dương sau bộ lọc. '+($('dealGroup').checked?`Mỗi model chọn mã giảm tốt nhất; tồn cộng các biến thể đã lọc. ${result.missingModel} mã chưa có model được giữ riêng, không đoán theo tên. `:'')+(window.stockReportContext?.()||'Chưa tải tồn kho')+'.';
  $('dealCount').textContent=`${list.length} kết quả · ${list.filter(r=>r.review.length).length} mã cần kiểm tra ưu đãi`;
@@ -125,5 +162,5 @@ $('dealText').onclick=async()=>{const m=exportMeta,text=`DEAL NGÀY ${m.day} —
 window.addEventListener('price-sessions-updated',refreshSources);
 window.DealWorkspace={load,refreshSources,getRows:()=>result.rows};
 refreshSources();render();
-try{if(localStorage.getItem('bgp_maintab')==='deals')window.switchMainTab('deals');}catch(e){}
+window.switchMainTab('deals');
 })();
