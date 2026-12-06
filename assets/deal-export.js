@@ -46,6 +46,11 @@
   const money = value => Number.isFinite(value) ? formatNumber.format(value) + ' ₫' : 'Chưa có';
   const percent = value => Number.isFinite(value) ? formatPercent.format(value) : '';
   const date = iso => iso.split('-').reverse().join('/');
+  const priceDayLabel = meta => {
+    if (meta.daySource === 'session') return 'Ngày giá theo ngày lưu';
+    if (meta.daySource === 'selected') return 'Ngày đang xét';
+    return 'Giá áp dụng';
+  };
   const baseline = meta => meta.baseline === 'previous' ? 'Giá hôm trước' : 'Niêm yết';
   const priceName = meta => meta.cash ? 'Thực trả' : 'Giá file';
   const metricName = config => config.metric === 'saving' ? 'tiền giảm' : '% giảm';
@@ -84,14 +89,14 @@
   function designCsv(data, columns) {
     const metadata = ['Ngày giá', 'Cách so sánh', 'Nguồn file'];
     const readyToUse = ['Giá hiển thị', 'Nhãn mức giảm', 'Dòng giá đối chiếu', 'Tình trạng tồn', 'Lưu ý triển khai'];
-    const header = columns.map(([, label]) => label).concat(metadata, readyToUse);
+    const header = columns.map(([, label]) => label).concat(metadata, readyToUse, ['Căn cứ ngày giá', 'Cập nhật phiên (giờ VN)']);
     const records = data.rows.map(row => columns.map(([field]) => {
       if (field === 'percent' && Number.isFinite(row.percent)) return (row.percent * 100).toFixed(2) + '%';
       return row[field] ?? '';
     }).concat([
       data.meta.day, data.meta.baseline === 'listing' ? 'Niêm yết' : 'Hôm trước', data.meta.source,
       money(row.finalPrice), savingsLabel(row), baseline(data.meta) + ' ' + money(row.baseline),
-      stockLabel(row), reviewLabel(row)
+      stockLabel(row), reviewLabel(row), priceDayLabel(data.meta), data.meta.sessionTime ?? ''
     ]));
     // Keep numeric negatives numeric, and prevent spreadsheet formulas in workbook-sourced text.
     function quote(value) {
@@ -187,8 +192,10 @@
     const {meta, rows, config} = data;
     const widths = [17, 44, 17, 17, 16, 12, 12, 24];
     const sheet = addSheet(book, 'Deal triển khai', widths, 8, 2);
-    heading(sheet, widths.length, 'Bảng giá triển khai', 'GIASP   •   ' + date(meta.day) + '   •   So với ' +
-      baseline(meta).toLocaleLowerCase('vi-VN') + '   •   Nội bộ');
+    heading(sheet, widths.length, 'Bảng giá triển khai', [
+      priceDayLabel(meta) + ' ' + date(meta.day), 'Cập nhật phiên (giờ VN) ' + (meta.sessionTime || 'chưa rõ'),
+      'So với ' + baseline(meta).toLocaleLowerCase('vi-VN'),
+    ].join('   •   '));
     sheet.getRow(3).height = 10;
     sheet.getRow(4).height = 20;
     sheet.getRow(5).height = 36;
@@ -247,7 +254,8 @@
     labels.set('baseline', baseline(data.meta));
     labels.set('finalPrice', data.meta.cash ? 'Thực trả' : 'Giá đang xét');
     const sheet = addSheet(book, 'Chi tiết & ưu đãi', widths, 4, 2);
-    heading(sheet, widths.length, 'Đối chiếu giá và ưu đãi theo mã', data.meta.source + '   •   ' + date(data.meta.day));
+    heading(sheet, widths.length, 'Đối chiếu giá và ưu đãi theo mã', data.meta.source + '   •   ' +
+      priceDayLabel(data.meta) + ' ' + date(data.meta.day));
     sheet.getRow(3).height = 9;
     tableHeader(sheet, 4, fields.map(field => labels.get(field)), data.rows.length);
     data.rows.forEach((product, index) => {
@@ -277,7 +285,8 @@
       config.top && 'Top 20% theo ' + metricName(config),
     ].filter(Boolean).join('   •   ') || 'Toàn bộ phiên giá';
     const notes = [
-      ['Ngày giá', date(meta.day)],
+      [priceDayLabel(meta), date(meta.day)],
+      ['Cập nhật phiên (giờ VN)', meta.sessionTime || 'Chưa rõ'],
       ['File giá', meta.source],
       ['Giá so sánh', baseline(meta)],
       ['File hôm trước', meta.previous || '—'],
@@ -310,6 +319,6 @@
       {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
 
-  window.DealExport = {money, percent, date, baseline, priceName, metricName, savingsLabel, stockLabel,
+  window.DealExport = {money, percent, date, priceDayLabel, baseline, priceName, metricName, savingsLabel, stockLabel,
     reviewLabel, recommended, designCsv, excel};
 })();

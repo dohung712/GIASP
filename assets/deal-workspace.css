@@ -169,3 +169,40 @@
 @media (max-width: 420px) {
   #tabDeals .deal-actions {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))}
 }
+
+#tabDeals .deal-list-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+}
+.deal-list-source {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+.deal-list-source span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.deal-price-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 6px 16px;
+}
+.deal-price-times[hidden] {display: none}
+.deal-price-times > div {
+  display: grid;
+  gap: 2px;
+  padding: 5px 8px;
+}
+.deal-price-times > div:first-child {
+  background: var(--acs);
+  border-radius: 7px;
+}
+.deal-price-times span {font-size: 10px; color: var(--t2)}
+.deal-price-times time {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--t0);
+}

@@ -17,3 +17,11 @@ test('top 20% rounds up, uses positive discounts after filters, percent vs amoun
 test('group known model and preserve unknown SKUs with correct stocks',()=>{const r=C.select([{...rs[0],model:'x',stock:2},{...rs[1],model:'x',stock:3},{...rs[2],model:''},{...rs[3],model:''}],{group:true});assert.equal(r.rows.length,3);assert.equal(r.rows.find(x=>x.model==='x').stock,5);assert.equal(r.rows.find(x=>x.model==='x').variants,2);assert.equal(r.missingModel,2);});
 test('unknown values sort last in both directions and search is accent-insensitive',()=>{for(const dir of [1,-1])assert.equal(C.select([{...rs[0],saving:null},rs[1]],{sort:'saving',dir}).rows[1].saving,null);assert.equal(C.select(rs,{q:'dien thoai'}).rows.length,11);});
 test('duplicate A7 SKU with conflicting price is reported; identical duplicates are safe',()=>{const row=[];row[0]='Phone';row[6]='0131491005003';row[18]='8,990,000đ';row[20]='8,790,000đ';assert.deepEqual(C.validateA7([row,row]),{duplicates:1,conflicts:[]});const other=[...row];other[20]='8,590,000đ';assert.deepEqual(C.validateA7([row,other]).conflicts,['0131491005003']);});
+
+test('price sessions use Vietnam time across midnight, even without a date in the file', () => {
+  const uploaded = Date.parse('2026-12-05T17:05:00Z');
+  assert.deepEqual(C.vietnamTime(uploaded), {day: '2026-12-06', label: '00:05, 06/12/2026'});
+  assert.equal(C.vietnamTime(undefined), null);
+  const previous = {id: 'older', category: 'Phone', createdAt: uploaded};
+  assert.equal(C.previousSession([previous], {id: 'current', category: 'Phone'}, '2026-12-07'), previous);
+});
