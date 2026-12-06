@@ -7,8 +7,8 @@
 1. Vào **So sánh giá**, chọn đúng ngành hàng và mẫu file; với `Mau In 58 A7 Ban Trai Nghiem.xls` chọn Điện thoại / mẫu 58. Upload vào ô N hoặc M. Mỗi lần upload tự tạo một phiên độc lập, giữ cả dữ liệu và cấu hình cột.
 2. Mở **Deal & Top 20%**, chọn phiên, bấm **Nạp lại kho phiên**. Đầu bảng hiển thị ngày áp dụng từ file và thời điểm tạo phiên theo giờ Việt Nam. Khi file thiếu ngày, tool dùng ngày tạo phiên làm mốc và ghi rõ căn cứ. Có thể chọn ngày đang xét cho lần phân tích hiện tại.
 3. Chọn **Giá niêm yết** hoặc **Giá thực trả hôm trước**, xếp hạng theo **% giảm** hoặc **Số tiền giảm**.
-4. Lọc ngành hàng, hãng, tìm tên/mã/model; có thể chỉ lấy sản phẩm còn tồn. Upload tồn kho tại tab Tồn kho để có số lượng và mã model. Phạm vi siêu thị / trạng thái hàng tính theo phần Tồn kho đang chọn, không phải tồn kho lịch sử ngày giá.
-5. Bật Top 20% và xuất ngay từ bảng. Excel có trang **Deal triển khai** để đọc nhanh, trang **Chi tiết & ưu đãi** để soát theo mã và trang **Nguồn & phạm vi**. CSV có thêm các cột giá và nhãn đã định dạng cho thiết kế.
+4. Lọc hãng, khoảng giá và mức giảm ngay trên bảng. Khoảng giá dùng giá thực trả khi bật khoản giảm thêm, hoặc giá file theo cài đặt hiện tại. Mở **Bộ lọc khác** để xem ngành hàng, tồn kho và gộp mã model. Số lượng tồn lấy theo phạm vi đang chọn ở tab Tồn kho.
+5. Chọn Top 20% theo % giảm hoặc tiền giảm rồi xuất ngay từ bảng. Excel có trang **Deal triển khai** để đọc nhanh, trang **Chi tiết & ưu đãi** để soát theo mã và trang **Nguồn & phạm vi**. CSV có thêm các cột giá và nhãn đã định dạng cho thiết kế.
 6. Chọn **Ảnh Zalo** để xem gợi ý tối đa ba sản phẩm có giảm trong kết quả lọc. Gợi ý ưu tiên mã biết còn hàng, sau đó xếp theo chỉ số đã chọn. Mục **Toàn bộ kết quả lọc** giữ thứ tự bảng và có tải ZIP khi có nhiều ảnh.
 
 ## Quy tắc giá

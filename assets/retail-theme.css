@@ -1,0 +1,101 @@
+[data-t="retail-gold"], [data-t="retail-blue"] {
+  color-scheme: light;
+  --bg1: #fff;
+  --gn: #176445;
+  --gns: #e8f4ec;
+  --rd: #a7252b;
+  --rds: #fce9ea;
+  --am: #7d4b0b;
+  --ams: #fff0d3;
+  --pu: #7038a6;
+  --sh: 0 2px 12px #18222910;
+  --sh2: 0 1px 3px #18222910;
+}
+[data-t="retail-gold"] {
+  --bg0: #f7f5ef;
+  --bg2: #fdfbf4;
+  --bg3: #f5f1e6;
+  --bg4: #e9e1cb;
+  --t0: #242017;
+  --t1: #393227;
+  --t2: #62584a;
+  --t3: #766c5b;
+  --bd: #e8e2d5;
+  --bd2: #d4c9b2;
+  --ac: #765400;
+  --acl: #654800;
+  --acs: #fff1b5;
+  --retail-bar: #ffdc48;
+  --retail-bar-ink: #261f0e;
+  --retail-bar-line: #e2bc29;
+  --retail-nav: #242318;
+  --retail-nav-ink: #f3efe2;
+  --retail-selected: #ffdc48;
+  --retail-selected-ink: #211b0b;
+}
+[data-t="retail-blue"] {
+  --bg0: #f2f6fb;
+  --bg2: #f7fafc;
+  --bg3: #eaf2fb;
+  --bg4: #dce9f8;
+  --t0: #142c45;
+  --t1: #203d56;
+  --t2: #485e75;
+  --t3: #627b93;
+  --bd: #d8e5f3;
+  --bd2: #c0d3e7;
+  --ac: #005aab;
+  --acl: #005097;
+  --acs: #dceeff;
+  --retail-bar: #0758a5;
+  --retail-bar-ink: #fff;
+  --retail-bar-line: #084a89;
+  --retail-nav: #10365e;
+  --retail-nav-ink: #ecf4fb;
+  --retail-selected: #ffdc48;
+  --retail-selected-ink: #102b47;
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) > .topbar {
+  background: var(--retail-bar);
+  border-color: var(--retail-bar-line);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) > .topbar :is(.logo,.tbtn) {
+  color: var(--retail-bar-ink);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) > .topbar .tbtn {
+  border-color: color-mix(in srgb, var(--retail-bar-ink) 40%, transparent);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) > .topbar .tbtn:is(:hover,.on) {
+  background: var(--bg1);
+  color: var(--t0);
+}
+#app[data-t="retail-gold"] :is(.logo-badge,.mtab.on .mtab-badge) {
+  background: #292416;
+  color: #fff3be;
+}
+#app[data-t="retail-blue"] .logo-badge {
+  background: #e2f1ff;
+  color: #104272;
+}
+#app[data-t="retail-gold"] :is(.btn-ac,.btn-gn) {
+  background: var(--retail-selected);
+  color: var(--retail-selected-ink);
+}
+#app[data-t="retail-blue"] #tabDeals .btn-gn {
+  background: #005aab;
+  color: #fff;
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) .maintabs .mtab.on {
+  background: var(--retail-selected);
+  color: var(--retail-selected-ink);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) #tabDeals .deal-kpis > div:nth-child(3) {
+  background: var(--acs);
+  border-color: var(--bd2);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) #tabDeals .deal-kpis > div:nth-child(3) :is(span,b) {
+  color: var(--acl);
+}
+#app:is([data-t="retail-gold"], [data-t="retail-blue"]) .brand-line progress {
+  accent-color: var(--ac);
+}

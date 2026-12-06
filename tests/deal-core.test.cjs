@@ -25,3 +25,20 @@ test('price sessions use Vietnam time across midnight, even without a date in th
   const previous = {id: 'older', category: 'Phone', createdAt: uploaded};
   assert.equal(C.previousSession([previous], {id: 'current', category: 'Phone'}, '2026-12-07'), previous);
 });
+
+test('brand and price narrow the eligible set before ranking by percent or money', () => {
+  const entry = (ma, brand, finalPrice, saving, percent) => ({ma, brand, finalPrice, saving, percent});
+  const rows = [
+    entry('percent', 'SAMSUNG', 5e6, 4e6, 4 / 9),
+    entry('money', 'Samsung', 9e6, 5e6, 5 / 14),
+    entry('unchanged', 'Samsung', 7e6, 0, 0),
+    entry('ceiling', 'Samsung', 10e6, 9e6, 9 / 19),
+    entry('other', 'Apple', 6e6, 9e6, 9 / 15),
+    entry('unknown', 'Samsung', null, null, null),
+  ];
+  const filters = {brand: ' samsung ', priceRange: {min: 5e6, max: 10e6}};
+  assert.equal(C.select(rows, filters).rows.length, 3);
+  assert.deepEqual(C.select(rows, {...filters, discountedOnly: true}).rows.map(row => row.ma), ['percent', 'money']);
+  assert.deepEqual(C.select(rows, {...filters, top: true}).rows.map(row => row.ma), ['percent']);
+  assert.deepEqual(C.select(rows, {...filters, top: true, metric: 'saving'}).rows.map(row => row.ma), ['money']);
+});

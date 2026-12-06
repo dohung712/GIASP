@@ -82,8 +82,20 @@ function compare(a,b,dir=1){
  if(b==null||b==='')return -1;
  return (typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'vi',{numeric:true}))*dir;
 }
-function select(rows,{q='',category='',brand='',stock=false,group=false,top=false,metric='percent',sort=metric,dir=-1}={}){
- let list=rows.filter(r=>(!q||norm(r.name+' '+r.ma+' '+r.model).includes(norm(q)))&&(!category||r.category===category)&&(!brand||r.brand===brand)&&(!stock||r.stock>0)).map(r=>({...r}));
+function select(rows, {q = '', category = '', brand = '', priceRange = null, discountedOnly = false,
+ stock = false, group = false, top = false, metric = 'percent', sort = metric, dir = -1} = {}) {
+ const search = norm(q).trim();
+ const wantedBrand = norm(brand).trim();
+ let list = rows.filter(row => {
+  if (search && !norm(row.name + ' ' + row.ma + ' ' + row.model).includes(search)) return false;
+  if (category && row.category !== category) return false;
+  if (wantedBrand && norm(row.brand).trim() !== wantedBrand) return false;
+  if (stock && !(row.stock > 0)) return false;
+  if (discountedOnly && !(row.saving > 0)) return false;
+  if (!priceRange) return true;
+  const price = row.finalPrice;
+  return Number.isFinite(price) && price >= priceRange.min && (priceRange.max == null || price < priceRange.max);
+ }).map(row => ({...row}));
  const missingModel=list.filter(r=>!r.model).length;
  if(group){const groups=new Map();for(const r of list){const key=r.category+'|'+(r.model||'sku:'+r.ma),old=groups.get(key);if(!old){groups.set(key,r);continue;}const best=compare(old[metric],r[metric],-1)<=0?old:r;groups.set(key,{...best,variants:old.variants+1,stock:old.stock==null||r.stock==null?null:old.stock+r.stock});}list=[...groups.values()];}
  const eligible=list.filter(r=>r.saving>0),count=Math.ceil(eligible.length*.2);

@@ -279,10 +279,12 @@
     const filters = [
       config.category && 'Ngành hàng ' + config.category,
       config.brand && 'Hãng ' + config.brand,
+      config.priceRange && priceName(meta) + ' ' + config.priceRange.label.toLocaleLowerCase('vi-VN'),
       config.q && 'Tìm ' + config.q,
       config.stock && 'Chỉ còn hàng',
       config.group && 'Gộp theo model',
       config.top && 'Top 20% theo ' + metricName(config),
+      config.discountedOnly && 'Chỉ sản phẩm giảm giá',
     ].filter(Boolean).join('   •   ') || 'Toàn bộ phiên giá';
     const notes = [
       [priceDayLabel(meta), date(meta.day)],
