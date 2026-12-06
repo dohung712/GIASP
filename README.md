@@ -8,7 +8,8 @@
 2. Mở **Deal & Top 20%**, chọn phiên, bấm **Nạp lại kho phiên**. Ngày giá ưu tiên “Ngày áp dụng” trong file A7, không phải thời điểm upload. Có thể điều chỉnh ngày dùng cho lần phân tích hiện tại; thao tác này không sửa phiên gốc.
 3. Chọn **Giá niêm yết** hoặc **Giá thực trả hôm trước**, xếp hạng theo **% giảm** hoặc **Số tiền giảm**.
 4. Lọc ngành hàng, hãng, tìm tên/mã/model; có thể chỉ lấy sản phẩm còn tồn. Upload tồn kho tại tab Tồn kho để có số lượng và mã model. Phạm vi siêu thị / trạng thái hàng tính theo phần Tồn kho đang chọn, không phải tồn kho lịch sử ngày giá.
-5. Bật Top 20%, xuất Excel, CSV cho thiết kế hoặc PNG để tự gửi vào Zalo. Tool không tự gửi tin nhắn.
+5. Bật Top 20% và xuất ngay từ bảng. Excel có trang **Deal triển khai** để đọc nhanh, trang **Chi tiết & ưu đãi** để soát theo mã và trang **Nguồn & phạm vi**. CSV có thêm các cột giá và nhãn đã định dạng cho thiết kế.
+6. Chọn **Ảnh Zalo** để xem gợi ý tối đa ba sản phẩm có giảm trong kết quả lọc. Gợi ý ưu tiên mã biết còn hàng, sau đó xếp theo chỉ số đã chọn. Mục **Toàn bộ kết quả lọc** giữ thứ tự bảng và có tải ZIP khi có nhiều ảnh.
 
 ## Quy tắc giá
 

@@ -49,8 +49,35 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   await page.uncheck('#dealAllColumns');
   await page.check('#dealTop');const top=await page.evaluate(()=>DealWorkspace.getRows());assert(top.length>0&&top.length<expected);assert(top.every(r=>r.saving>0));
   await page.selectOption('#dealMetric','saving');const sorted=await page.evaluate(()=>DealWorkspace.getRows());assert(sorted[0].saving>=sorted.at(-1).saving);
+  const suggested = await page.evaluate(() => DealExport.recommended([
+   {ma: 'A', stock: 0, finalPrice: 100, saving: 500},
+   {ma: 'B', stock: null, finalPrice: 100, saving: 250},
+   {ma: 'C', stock: 2, finalPrice: 100, saving: 150},
+   {ma: 'D', stock: 3, finalPrice: 100, saving: 0},
+  ], {metric: 'saving'}).map(row => row.ma));
+  assert.deepEqual(suggested, ['C', 'B']);
   for(const [id,name]of [['dealExcel','deals.xlsx'],['dealCsv','design.csv']]){const event=page.waitForEvent('download');await page.click('#'+id);await (await event).saveAs(path.join(out,name));}
-  await page.click('#dealPng');await page.waitForSelector('#dealImages canvas');const png=page.waitForEvent('download');await page.locator('#dealImages button').first().click();await (await png).saveAs(path.join(out,'zalo.png'));await page.click('#dealImageClose');
+  const csv = fs.readFileSync(path.join(out, 'design.csv'), 'utf8');
+  assert.match(csv.split('\r\n')[0], /"Giá hiển thị","Nhãn mức giảm","Dòng giá đối chiếu"/);
+  assert.match(csv, /"Tiết kiệm"|"Giảm \d/);
+  await page.click('#dealPng');
+  const dialog = page.locator('#dealImageDialog');
+  assert(await dialog.isVisible());
+  assert(await dialog.locator('[value="featured"]').isChecked());
+  assert.equal(await page.locator('#dealImages canvas').getAttribute('width'), '1080');
+  assert(await page.locator('#dealImageZip').isHidden());
+  const png = page.waitForEvent('download');
+  await page.click('#dealImageDownload');
+  await (await png).saveAs(path.join(out, 'zalo.png'));
+  await dialog.locator('[value="all"]').check();
+  if (top.length > 3) {
+   await page.click('#dealImageNext');
+   assert.match(await page.locator('#dealImagePage').textContent(), /^2 \/ /);
+   const zip = page.waitForEvent('download');
+   await page.click('#dealImageZip');
+   await (await zip).saveAs(path.join(out, 'bo-anh-zalo.zip'));
+  }
+  await page.click('#dealImageClose');
   await page.selectOption('#dealBaseline','previous');await page.waitForFunction(()=>document.querySelector('#dealSourceNote').textContent.includes('Chưa có phiên cùng ngành'));assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),0);
   await page.uncheck('#dealTop');await page.selectOption('#dealBaseline','listing');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'desktop.png')});await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'mobile.png')});

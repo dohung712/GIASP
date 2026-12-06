@@ -15,3 +15,4 @@ jobs:
           node-version: '22'
       - run: node --test tests/deal-core.test.cjs
       - run: node --check assets/deal-workspace.js
+      - run: node --check assets/deal-export.js && node --check assets/deal-poster.js
