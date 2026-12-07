@@ -192,5 +192,5 @@
     return canvas;
   }
 
-  window.DealPoster = {render, pageSize: 3};
+  window.DealPoster = {render, pageSize: 3, drawing: {box, text, rule, setText}};
 })();
