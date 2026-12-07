@@ -54,3 +54,12 @@ test('saved sessions filter by Vietnam import day independently of the price dat
   assert.deepEqual(C.filterSessions(sessions, {day: '2026-12-06', category: 'dien thoai', q: 'bang a7'}).map(row => row.id), ['a']);
   assert.deepEqual(C.filterSessions(sessions, {day: '2026-12-07'}), []);
 });
+
+test('public poster uses the listed reference and only confirmed direct reductions', () => {
+  const [phone] = C.analyze({[p.ma]: p});
+  assert.deepEqual(C.mediaOffer(phone), {price: 8590000, listing: 8990000, saving: 400000, directDiscount: 200000, usesFilePrice: false});
+  assert.deepEqual(C.mediaOffer({...phone, review: ['Ưu đãi tùy điều kiện']}),
+    {price: 8790000, listing: 8990000, saving: 200000, directDiscount: 0, usesFilePrice: true});
+  assert.equal(C.mediaOffer({...phone, listing: null, baseline: 9990000, saving: 1400000}).saving, null);
+  assert.equal(C.mediaOffer({...phone, filePrice: null}), null);
+});

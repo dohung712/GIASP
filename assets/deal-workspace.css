@@ -301,3 +301,60 @@
   .deal-picker-filters {grid-template-columns: repeat(2, minmax(0, 1fr))}
   .deal-picker-filters label:last-child {grid-column: 1/-1}
 }
+
+.deal-image-types {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 0;
+  padding: 12px 20px 0;
+  min-width: 0;
+}
+.deal-image-types label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid var(--bd2);
+  border-radius: 7px;
+  color: var(--t1);
+  cursor: pointer;
+}
+.deal-image-types label:has(:checked) {
+  background: var(--acs);
+  border-color: var(--ac);
+  color: var(--acl);
+  font-weight: 700;
+}
+.deal-image-types input {accent-color: var(--ac)}
+.deal-media-settings {
+  display: grid;
+  gap: 7px;
+  margin-top: 11px;
+}
+.deal-media-settings label {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  cursor: auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+.deal-media-settings details {
+  border: 1px solid var(--bd);
+  border-radius: 7px;
+  padding: 8px;
+}
+.deal-media-settings summary {cursor: pointer; font-size: 12px; font-weight: 600}
+.deal-media-settings details[open] summary {margin-bottom: 8px}
+.deal-media-settings .uinp {min-width: 0; width: 100%}
+.deal-media-photo-actions {display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px}
+.deal-media-settings[hidden], .deal-image-stage canvas[hidden], #dealMediaClearPhoto[hidden] {display: none}
+#dealMediaPhotoStatus {overflow-wrap: anywhere}
+@media (max-width: 620px) {
+  .deal-image-types {padding: 10px 14px 0; gap: 5px}
+  .deal-image-types label {font-size: 11px; padding: 6px}
+}

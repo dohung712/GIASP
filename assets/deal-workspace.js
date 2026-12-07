@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), C=window.DealCore;
-const exporter = window.DealExport, poster = window.DealPoster;
+const exporter = window.DealExport, poster = window.DealPoster, mediaPoster = window.DealMediaPoster;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null?'—':Number(n).toLocaleString('vi-VN'),money=n=>n==null?'Chưa có':fmt(n)+'đ';
 const columns=[['ma','Mã SP'],['model','Model'],['name','Sản phẩm'],['category','Ngành hàng'],['brand','Hãng'],['baseline','Giá so sánh'],['filePrice','Giá file'],['deduction','Giảm thêm'],['finalPrice','Thực trả'],['saving','Tiền giảm'],['percent','% giảm'],['stock','Tồn bán'],['variants','Số màu/mã'],['deductionText','Khoản đã trừ'],['km','Khuyến mãi'],['reviewText','Cần kiểm tra']];
@@ -21,7 +21,7 @@ const priceRanges = [
 const topMetrics = {topPercent: 'percent', topSaving: 'saving'};
 let rows=[],result={rows:[],eligible:0,topCount:0},meta=null,prior=null,sort='percent',dir=-1,page=0,token=0,sessions=[],sourceNote='',exportMeta=null;
 let exportingExcel = false, imagePreview, pickerPage = 0;
-const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=session-date-1';document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href='assets/deal-workspace.css?v=media-1';document.head.append(css);
 const tab=document.createElement('section');tab.id='tabDeals';tab.className='hid';
 tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><button class="btn btn-ac" id="dealUpload">＋ Tải giá điện thoại A7</button><input hidden type="file" accept=".xls,.xlsx" id="dealQuickFile"></div>
 <details class="card source-drawer"><summary>Nguồn dữ liệu <small id="dealSourceSummary"></small></summary>
@@ -69,7 +69,7 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
     <div class="deal-filter-result"><output id="dealFilterCount" aria-live="polite"></output><button class="btn btn-ghost btn-sm" id="dealReset" hidden>Xóa bộ lọc</button></div>
   </div>
 </div>
-<div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealPng">Ảnh Zalo</button><button class="btn btn-ghost" id="dealCsv">↓ CSV thiết kế</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
+<div class="deal-actions"><button class="btn btn-gn" id="dealExcel">↓ Excel triển khai</button><button class="btn btn-ghost" id="dealPng">↓ Xuất ảnh</button><button class="btn btn-ghost" id="dealCsv">↓ CSV thiết kế</button><button class="btn btn-ghost" id="dealText">Sao chép nội dung</button></div>
 <p class="deal-muted" id="dealScope">Excel và CSV lấy toàn bộ kết quả sau lọc, theo thứ tự bảng.</p><p class="deal-muted" id="dealRules"></p><label class="deal-more"><input type="checkbox" id="dealAllColumns"> Hiện đầy đủ cột và điều kiện khuyến mãi</label><div class="tbl-wrap"><table data-smart-ignore="1" id="dealTable"><thead id="dealHead"></thead><tbody id="dealBody"><tr><td>Tải file giá để phân tích.</td></tr></tbody></table></div><div class="deal-pagination"><span id="dealCount"></span><button class="btn btn-ghost btn-sm" id="dealPrev">← Trước</button><span id="dealPage"></span><button class="btn btn-ghost btn-sm" id="dealNext">Sau →</button></div>
 </div></div>
 <dialog id="dealSessionPicker" aria-labelledby="dealPickerTitle">
@@ -86,7 +86,11 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
   </div>
 </dialog>
 <dialog id="dealImageDialog" aria-labelledby="dealImageTitle">
-  <div class="deal-dialog-head"><h2 id="dealImageTitle">Ảnh gửi Zalo</h2><button class="btn btn-ghost" id="dealImageClose">Đóng</button></div>
+  <div class="deal-dialog-head"><h2 id="dealImageTitle">Xuất ảnh</h2><button class="btn btn-ghost" id="dealImageClose">Đóng</button></div>
+  <fieldset id="dealImageType" class="deal-image-types" aria-label="Mục đích sử dụng">
+    <label><input name="dealImageAudience" type="radio" value="internal" checked> Triển khai nội bộ</label>
+    <label><input name="dealImageAudience" type="radio" value="media"> Triển khai truyền thông</label>
+  </fieldset>
   <div class="deal-image-layout">
     <div class="deal-image-options">
       <fieldset id="dealImageMode">
@@ -95,6 +99,16 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
         <label><input name="dealImageScope" type="radio" value="all"> Toàn bộ kết quả lọc</label>
       </fieldset>
       <p id="dealImageHint" class="deal-muted" role="status"></p>
+      <div id="dealMediaSettings" class="deal-media-settings" hidden>
+        <label>Sản phẩm<select id="dealMediaProduct" class="uinp"></select></label>
+        <details>
+          <summary>Ảnh sản phẩm và cửa hàng</summary>
+          <label>Tên cửa hàng <input id="dealMediaStore" class="uinp" maxlength="42" placeholder="Không bắt buộc"></label>
+          <input id="dealMediaPhoto" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="deal-media-photo-actions"><button id="dealMediaPickPhoto" class="btn btn-ghost btn-sm">Chọn ảnh thật</button><button id="dealMediaClearPhoto" class="btn btn-ghost btn-sm" hidden>Bỏ ảnh</button></div>
+          <p class="deal-muted" id="dealMediaPhotoStatus" role="status">JPG, PNG hoặc WebP</p>
+        </details>
+      </div>
       <div class="deal-image-pager" id="dealImagePager">
         <button class="btn btn-ghost" id="dealImagePrev" aria-label="Ảnh trước">←</button>
         <output id="dealImagePage"></output>
@@ -105,7 +119,7 @@ tab.innerHTML=`<div class="deal-hero"><div><h1>Deal tốt hôm nay</h1></div><bu
         <button class="btn btn-ghost" id="dealImageZip">↓ Tải cả bộ ZIP</button>
       </div>
     </div>
-    <div class="deal-image-stage" id="dealImages"><canvas role="img" aria-label="Ảnh triển khai theo phiên giá đã chọn"></canvas></div>
+    <div class="deal-image-stage" id="dealImages"><canvas role="img" aria-label="Ảnh triển khai theo phiên giá đã chọn"></canvas><p id="dealImageEmpty" class="deal-muted" hidden>Chưa có sản phẩm có giá bán và đủ điều kiện để tạo ảnh.</p></div>
   </div>
 </dialog>`;
 $('tabCatalog').after(tab);
@@ -253,7 +267,8 @@ async function load(resetDay=false){
    (meta.effectiveDate && daySource === 'selected' ? 'Ngày áp dụng ghi trong file ' + exporter.date(meta.effectiveDate) + '. ' : '')+
    (baseline==='previous'?(prior?`So với ${prior.fileName} · ${C.previousDay(day)}.`:`Chưa có phiên cùng ngành ngày ${C.previousDay(day)}; không lấy ngày khác thay thế.`):'So với giá niêm yết theo mẫu đã chọn; giữ trống nếu không có.')+
    ` ${check.duplicates} dòng trùng được gộp. ${missing} mã thiếu giá so sánh. ${review} mã có ưu đãi cần kiểm tra, chưa tự trừ các khoản đó.`;
-  exportMeta={day,daySource,sessionTime:created?.label ?? null,createdAt:meta.createdAt,
+  exportMeta={day,daySource,fileDay:meta.effectiveDate || null,importDay:created?.day ?? null,
+   sessionTime:created?.label ?? null,createdAt:meta.createdAt,
    baseline,cash,source:meta.fileName,previous:prior?.fileName||'',note:sourceNote};
   notice(sourceNote,baseline==='previous'&&!prior);page=0;render();
  }catch(e){if(t!==token)return;rows=[];meta=null;exportMeta=null;render();notice('Không phân tích được: '+e.message,true);}
@@ -356,36 +371,105 @@ async function exportWorkbook() {
   }
 }
 
+function mediaRows(selected, original) {
+  const stockByCode = new Map(original.map(row => [row.ma, row.stock]));
+  return selected.flatMap(row => {
+    const offer = C.mediaOffer(row);
+    const stock = stockByCode.get(row.ma);
+    if (!offer || (stock != null && stock <= 0)) return [];
+    return [{...row, stock, offer}];
+  });
+}
+
+function imagePlan(preview) {
+  const media = preview.audience === 'media';
+  const available = preview.sets[preview.audience];
+  const items = preview.featured ? available.suggestions : available.rows;
+  const pageSize = media ? 1 : poster.pageSize;
+  return {media, items, available, pageSize, pages: Math.ceil(items.length / pageSize)};
+}
+
+function paintPoster(canvas, preview, plan, page) {
+  const start = page * plan.pageSize;
+  const rows = plan.items.slice(start, start + plan.pageSize);
+  if (plan.media) {
+    const row = rows[0];
+    mediaPoster.render(canvas, row, preview.data.meta, {
+      theme: preview.theme, store: preview.store, photo: preview.photos.get(row.ma)?.canvas,
+    });
+  } else {
+    poster.render(canvas, rows, preview.data.meta,
+      {featured: preview.featured, page: page + 1, pages: plan.pages, top: preview.data.config.top});
+  }
+}
+
 function showPoster() {
-  const {data, featured, page, suggestions, packing} = imagePreview;
-  const items = featured ? suggestions : data.rows;
-  const start = page * poster.pageSize;
-  const pages = Math.ceil(items.length / poster.pageSize);
-  $('dealImageHint').textContent = featured
-    ? items.length + ' deal. Ưu tiên có tồn, rồi theo ' + exporter.metricName(data.config) + '.'
-    : items.length + ' sản phẩm theo thứ tự bảng. Tối đa ' + poster.pageSize + ' sản phẩm mỗi ảnh.';
+  const preview = imagePreview;
+  const {data, featured, page, packing, loadingPhoto} = preview;
+  const plan = imagePlan(preview);
+  const {media, items, pages, available} = plan;
+  const blocked = packing || loadingPhoto;
+  const row = items[page * plan.pageSize];
+  const skipped = data.rows.length - available.rows.length;
+  const scope = $('dealImageMode');
+  scope.querySelector('[value="featured"]').disabled = !available.suggestions.length;
+  scope.querySelector('[value="featured"]').checked = featured;
+  scope.querySelector('[value="all"]').checked = !featured;
+  $('dealImageHint').textContent = media
+    ? (items.length + ' ảnh · 1080 × 1350 px. ' +
+      (skipped ? skipped + ' mã thiếu giá bán hoặc đã hết hàng. ' : '') +
+      (row?.offer.usesFilePrice ? 'Mã này dùng giá file vì ưu đãi cần kiểm tra.' : ''))
+    : featured
+      ? items.length + ' deal. Ưu tiên có tồn, rồi theo ' + exporter.metricName(data.config) + '.'
+      : items.length + ' sản phẩm theo thứ tự bảng. Tối đa ' + poster.pageSize + ' sản phẩm mỗi ảnh.';
+  $('dealMediaSettings').hidden = !media || !row;
+  if (media && row) {
+    const product = $('dealMediaProduct');
+    product.replaceChildren(...items.map((item, index) => new Option(item.name, String(index))));
+    product.value = String(page);
+    product.disabled = blocked;
+    $('dealMediaStore').disabled = blocked;
+    const photo = preview.photos.get(row.ma);
+    $('dealMediaPickPhoto').disabled = blocked;
+    $('dealMediaClearPhoto').disabled = blocked;
+    $('dealMediaClearPhoto').hidden = !photo;
+    $('dealMediaPhotoStatus').textContent = loadingPhoto ? 'Đang đọc ảnh…' : photo?.name || 'JPG, PNG hoặc WebP';
+  }
   $('dealImagePager').hidden = pages < 2;
-  $('dealImagePage').textContent = (page + 1) + ' / ' + pages;
-  $('dealImagePrev').disabled = page === 0 || packing;
-  $('dealImageNext').disabled = page === pages - 1 || packing;
-  $('dealImageMode').disabled = packing;
-  $('dealImageDownload').disabled = packing;
+  $('dealImagePage').textContent = (pages ? page + 1 : 0) + ' / ' + pages;
+  $('dealImagePrev').disabled = page === 0 || blocked;
+  $('dealImageNext').disabled = page >= pages - 1 || blocked;
+  $('dealImageType').disabled = blocked;
+  scope.disabled = blocked;
+  $('dealImageDownload').disabled = !row || blocked;
   $('dealImageZip').hidden = pages < 2;
-  $('dealImageZip').disabled = packing;
-  poster.render($('dealImages').querySelector('canvas'), items.slice(start, start + poster.pageSize), data.meta,
-    {featured, page: page + 1, pages, top: data.config.top});
+  $('dealImageZip').disabled = blocked;
+  const canvas = $('dealImages').querySelector('canvas');
+  canvas.hidden = !row;
+  $('dealImageEmpty').hidden = Boolean(row);
+  if (row) paintPoster(canvas, preview, plan, page);
 }
 
 async function openImages() {
   if (!exportMeta || !result.rows.length) return;
   const data = exportData();
+  const eligibleMedia = mediaRows(data.rows, rows);
+  const mediaDeals = eligibleMedia.map(row => ({
+    ...row, finalPrice: row.offer.price, saving: row.offer.saving,
+    percent: row.offer.listing ? row.offer.saving / row.offer.listing : null,
+  }));
   const suggestions = exporter.recommended(data.rows, data.config);
-  imagePreview = {data, suggestions, featured: suggestions.length > 0, page: 0, packing: false};
-  const mode = $('dealImageMode');
-  const suggested = mode.querySelector('[value="featured"]');
-  suggested.disabled = !suggestions.length;
-  suggested.checked = suggestions.length > 0;
-  mode.querySelector('[value="all"]').checked = !suggestions.length;
+  imagePreview = {
+    data, sets: {
+      internal: {rows: data.rows, suggestions},
+      media: {rows: eligibleMedia, suggestions: exporter.recommended(mediaDeals, data.config)},
+    },
+    audience: 'internal', featured: suggestions.length > 0, page: 0, packing: false, loadingPhoto: false,
+    theme: $('app').dataset.t === 'retail-blue' ? 'blue' : 'gold', photos: new Map(), store: '',
+  };
+  $('dealImageType').querySelector('[value="internal"]').checked = true;
+  $('dealMediaStore').value = '';
+  $('dealMediaSettings').querySelector('details').open = false;
   $('dealImageZip').textContent = '↓ Tải cả bộ ZIP';
   showPoster();
   $('dealImageDialog').showModal();
@@ -397,9 +481,16 @@ async function openImages() {
   } catch { /* Canvas has a system font fallback. */ }
 }
 
-function posterName(preview, page) {
-  return 'GIASP_Zalo_' + preview.data.meta.day + '_' +
-    (preview.featured ? 'Noi_bat_' : '') + String(page + 1).padStart(2, '0') + '.png';
+function posterPrefix(preview) {
+  const {day, fileDay, importDay} = preview.data.meta;
+  return preview.audience === 'media' ? 'GIASP_Truyen_thong_' + (fileDay || importDay || day) : 'GIASP_Zalo_' + day;
+}
+
+function posterName(preview, plan, page) {
+  const row = plan.items[page * plan.pageSize];
+  const product = plan.media ? C.norm(row.name).replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '').slice(0, 46) : '';
+  return posterPrefix(preview) + '_' + (preview.featured ? 'Noi_bat_' : '') +
+    String(page + 1).padStart(2, '0') + (product ? '_' + product : '') + '.png';
 }
 
 function encodePng(canvas) {
@@ -410,7 +501,10 @@ function encodePng(canvas) {
 }
 
 async function downloadCurrentPoster() {
-  const name = posterName(imagePreview, imagePreview.page);
+  const preview = imagePreview;
+  const plan = imagePlan(preview);
+  if (!plan.pages) return;
+  const name = posterName(preview, plan, preview.page);
   try {
     download(await encodePng($('dealImages').querySelector('canvas')), name);
   } catch (error) {
@@ -420,27 +514,24 @@ async function downloadCurrentPoster() {
 
 async function downloadPosterSet() {
   const preview = imagePreview;
-  if (preview.packing) return;
-  const {data} = preview;
-  const pages = Math.ceil(data.rows.length / poster.pageSize);
+  if (preview.packing || preview.loadingPhoto) return;
+  const plan = imagePlan(preview);
   const button = $('dealImageZip');
   const zip = XLSX.CFB.utils.cfb_new();
   const canvas = document.createElement('canvas');
   preview.packing = true;
   showPoster();
   try {
-    for (let page = 0; page < pages; page++) {
+    for (let page = 0; page < plan.pages; page++) {
       if (!$('dealImageDialog').open || imagePreview !== preview) return;
-      button.textContent = 'Đang tạo ảnh ' + (page + 1) + '/' + pages + '…';
-      const start = page * poster.pageSize;
-      poster.render(canvas, data.rows.slice(start, start + poster.pageSize), data.meta,
-        {featured: false, page: page + 1, pages, top: data.config.top});
+      button.textContent = 'Đang tạo ảnh ' + (page + 1) + '/' + plan.pages + '…';
+      paintPoster(canvas, preview, plan, page);
       const png = await encodePng(canvas);
-      XLSX.CFB.utils.cfb_add(zip, posterName(preview, page), new Uint8Array(await png.arrayBuffer()));
+      XLSX.CFB.utils.cfb_add(zip, posterName(preview, plan, page), new Uint8Array(await png.arrayBuffer()));
     }
     if (!$('dealImageDialog').open || imagePreview !== preview) return;
     const bytes = XLSX.CFB.write(zip, {type: 'array', fileType: 'zip'});
-    download(new Blob([bytes], {type: 'application/zip'}), 'GIASP_Zalo_' + data.meta.day + '.zip');
+    download(new Blob([bytes], {type: 'application/zip'}), posterPrefix(preview) + '.zip');
   } catch (error) {
     toast('Không tải được bộ ảnh. ' + error.message, false);
   } finally {
@@ -452,9 +543,63 @@ async function downloadPosterSet() {
   }
 }
 
+async function readMediaPhoto(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Vui lòng chọn JPG, PNG hoặc WebP.');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Chọn ảnh không quá 15 MB.');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    return {canvas, name: file.name};
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+$('dealImageType').onchange = event => {
+  imagePreview.audience = event.target.value;
+  imagePreview.featured = imagePreview.featured && Boolean(imagePreview.sets[event.target.value].suggestions.length);
+  imagePreview.page = 0;
+  showPoster();
+};
 $('dealImageMode').onchange = event => {
   imagePreview.featured = event.target.value === 'featured';
   imagePreview.page = 0;
+  showPoster();
+};
+$('dealMediaProduct').onchange = event => { imagePreview.page = Number(event.target.value); showPoster(); };
+$('dealMediaStore').oninput = event => { imagePreview.store = event.target.value.trim(); showPoster(); };
+$('dealMediaPickPhoto').onclick = () => $('dealMediaPhoto').click();
+$('dealMediaPhoto').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  const preview = imagePreview;
+  const row = imagePlan(preview).items[preview.page];
+  if (!file || !row) return;
+  preview.loadingPhoto = true;
+  showPoster();
+  let message;
+  try {
+    preview.photos.set(row.ma, await readMediaPhoto(file));
+  } catch (error) {
+    message = error.message || 'Không đọc được ảnh sản phẩm.';
+  } finally {
+    preview.loadingPhoto = false;
+    if (imagePreview === preview) {
+      showPoster();
+      if (message) $('dealMediaPhotoStatus').textContent = message;
+    }
+  }
+};
+$('dealMediaClearPhoto').onclick = () => {
+  const row = imagePlan(imagePreview).items[imagePreview.page];
+  if (row) imagePreview.photos.delete(row.ma);
   showPoster();
 };
 $('dealImagePrev').onclick = () => { imagePreview.page--; showPoster(); };

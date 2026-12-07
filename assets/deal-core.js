@@ -90,6 +90,15 @@ function analyze(records,previous={},options={}){
   return {...r,...p,baseline:base,saving,percent:saving!==null?saving/base:null,variants:1,stock:null,model:'',category:options.category||''};
  });
 }
+function mediaOffer(row) {
+ if (!Number.isFinite(row.filePrice) || row.filePrice <= 0) return null;
+ const direct = row.deduction > 0 && row.finalPrice > 0 && row.finalPrice === row.filePrice - row.deduction;
+ const needsReview = Boolean(row.review?.length);
+ const directDiscount = direct && !needsReview ? row.deduction : 0;
+ const price = row.filePrice - directDiscount;
+ const listing = Number.isFinite(row.listing) && row.listing > price ? row.listing : null;
+ return {price, listing, saving: listing ? listing - price : null, directDiscount, usesFilePrice: direct && needsReview};
+}
 function compare(a,b,dir=1){
  if(a==null||a==='')return b==null||b===''?0:1;
  if(b==null||b==='')return -1;
@@ -116,6 +125,6 @@ function select(rows, {q = '', category = '', brand = '', priceRange = null, dis
  list.sort((a,b)=>compare(a[sort],b[sort],dir)||a.ma.localeCompare(b.ma));
  return {rows:list,eligible:eligible.length,topCount:count,missingModel};
 }
-const api={norm,amount,cashDiscount,effectiveDay,previousDay,vietnamTime,importDays,filterSessions,previousSession,priceInfo,analyze,select,compare,validateA7};
+const api={norm,amount,cashDiscount,effectiveDay,previousDay,vietnamTime,importDays,filterSessions,previousSession,priceInfo,analyze,mediaOffer,select,compare,validateA7};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DealCore=api;
 })(typeof window!=='undefined'?window:globalThis);

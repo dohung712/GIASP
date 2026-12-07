@@ -102,9 +102,50 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
    await page.click('#dealImageZip');
    await (await zip).saveAs(path.join(out, 'bo-anh-zalo.zip'));
   }
+  await dialog.locator('#dealImageType [value="media"]').check();
+  await dialog.locator('#dealImageMode [value="featured"]').check();
+  assert.equal(await page.locator('#dealImages canvas').getAttribute('height'), '1350');
+  const mediaZip = page.waitForEvent('download');
+  await page.click('#dealImageZip');
+  await (await mediaZip).saveAs(path.join(out, 'bo-anh-truyen-thong.zip'));
   await page.click('#dealImageClose');
   await page.selectOption('#dealBaseline','previous');await page.waitForFunction(()=>document.querySelector('#dealSourceNote').textContent.includes('Chưa có phiên cùng ngành'));assert.equal(await page.evaluate(()=>DealWorkspace.getRows().length),0);
   await page.selectOption('#dealDiscount','');await page.selectOption('#dealBaseline','listing');await page.waitForFunction(()=>DealWorkspace.getRows().length>0);
+  await page.fill('#dealSearch', '0131491005003');
+  await page.click('#dealPng');
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    window.posterText = [];
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+      window.posterText.push(String(value));
+      return original.call(this, value, ...args);
+    };
+  });
+  await dialog.locator('#dealImageType [value="media"]').check();
+  assert.equal(await page.locator('#dealImages canvas').getAttribute('width'), '1080');
+  assert.equal(await page.locator('#dealImages canvas').getAttribute('height'), '1350');
+  const posterText = await page.evaluate(() => window.posterText.join('\n'));
+  assert.match(posterText, /8\.590\.000 ₫/);
+  assert.match(posterText, /Áp dụng 07\/12\/2026/);
+  assert.match(posterText, /Đã gồm 200\.000 ₫ giảm tiền trực tiếp/);
+  assert.doesNotMatch(posterText, /0131491005003|Tồn bán|Cập nhật phiên|TRIỂN KHAI NỘI BỘ/);
+  const mediaPng = page.waitForEvent('download');
+  await page.click('#dealImageDownload');
+  await (await mediaPng).saveAs(path.join(out, 'truyen-thong.png'));
+  const colorImage = await page.evaluate(() => {
+   const canvas = document.createElement('canvas');
+   canvas.width = canvas.height = 10;
+   const ctx = canvas.getContext('2d');
+   ctx.fillStyle = '#fa157a'; ctx.fillRect(0, 0, 10, 10);
+   return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#dealMediaSettings summary').click();
+  await page.locator('#dealMediaPhoto').setInputFiles({name:'san-pham.png',mimeType:'image/png',buffer:Buffer.from(colorImage,'base64')});
+  await page.waitForFunction(() => document.querySelector('#dealMediaPhotoStatus').textContent === 'san-pham.png');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelector('#dealImages canvas').getContext('2d').getImageData(540, 540, 1, 1).data]), [250, 21, 122, 255]);
+  await page.click('#dealMediaClearPhoto');
+  await page.click('#dealImageClose');
+  await page.click('#dealReset');
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'desktop.png')});
   await page.click('#settBtn');
   await page.selectOption('#themeSel','retail-blue');
